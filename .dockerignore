@@ -1,0 +1,13 @@
+**/bin
+**/obj
+.git
+.gitignore
+.vscode
+.idea
+.opencode
+frontend
+Storage
+docker-compose.yml
+Dockerfile
+*.md
+*.log
