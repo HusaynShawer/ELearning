@@ -18,6 +18,7 @@ public static class EnrollmentModuleExtensions
         //services.AddDataProtection();
         services.AddScoped<EnrollmentService>();
         services.AddScoped<InstructorService>();
+        services.AddScoped<AdminService>();
         services.AddScoped<Helper>();
 
         // Repositories
