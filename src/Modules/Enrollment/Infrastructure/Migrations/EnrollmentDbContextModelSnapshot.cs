@@ -38,6 +38,9 @@ namespace ELearning.src.Modules.Enrollment.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("EnrolledAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -77,6 +80,9 @@ namespace ELearning.src.Modules.Enrollment.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
                     b.Property<Guid>("EnrollmentId")
                         .HasColumnType("uuid");
 
@@ -108,6 +114,9 @@ namespace ELearning.src.Modules.Enrollment.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CreatedByUserId")
+                        .HasColumnType("uuid");
 
                     b.Property<Guid>("EnrollmentId")
                         .HasColumnType("uuid");
