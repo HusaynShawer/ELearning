@@ -1,4 +1,3 @@
-using ELearning.Catalog.Application;
 using ELearning.Identity.Application.Abstractions;
 using ELearning.Identity.Application.Service;
 using ELearning.Identity.Domain;
@@ -91,7 +90,7 @@ public static class IdentityModuleExtensions
         services.AddScoped<IUserCredentialValidator, UserCredentialValidator>();
         services.AddSingleton<IRefreshTokenGenerator, RefreshTokenGenerator>();
         services.AddScoped<UserService>();
-        services.AddScoped<LearningService>();
+        services.AddScoped<AdminService>();
         // repositories
         services.AddScoped<UserRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();

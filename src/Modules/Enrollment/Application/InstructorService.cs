@@ -1,7 +1,7 @@
+using ELearning.Catalog.Application;
 using ELearning.Catalog.Infrastructure;
 using EnrollmentEntity = ELearning.Enrollment.Domain.Enrollment;
 using ELearning.Enrollment.Infrastructure;
-using ELearning.SharedKernel;
 using ELearning.SharedKernel.Application.Exceptions;
 
 namespace ELearning.Enrollment.Application;
@@ -11,22 +11,22 @@ public class InstructorService
     private readonly InstructorRepository _instructorRepository;
     private readonly EnrollmentRepository _enrollmentRepository;
     private readonly CourseRepository _courseRepository;
+    private readonly CourseService _courseService;
 
-    private readonly Helper _helper;
-
-    public InstructorService(InstructorRepository instructorRepository, Helper helper,
+    public InstructorService(InstructorRepository instructorRepository,
+                            CourseService courseService,
                             CourseRepository courseRepository,
                             EnrollmentRepository enrollmentRepository)
     {
-        _helper = helper;
         _instructorRepository = instructorRepository;
         _enrollmentRepository = enrollmentRepository;
         _courseRepository = courseRepository;
+        _courseService = courseService;
     }
 
     public async Task<IEnumerable<EnrollmentResponseDto>> GetBindingEnrollmentsAsync(Guid courseId, Guid instructorId)
     {
-        var isOwner = await _helper.IsOwner(courseId, instructorId);
+        var isOwner = await _courseService.IsOwnerAsync(courseId, instructorId);
         if (isOwner)
         {
             var enrollments = await _instructorRepository.GetBindingEnrollmentsAsync(courseId);
@@ -93,7 +93,7 @@ public class InstructorService
 
         if (!isAdmin)
         {
-            var isOwner = await _helper.IsOwner(enrollment.CourseId, ownerId);
+            var isOwner = await _courseService.IsOwnerAsync(enrollment.CourseId, ownerId);
             if (!isOwner)
                 throw new ForbiddenException("You do not have permission to confirm this enrollment.");
         }

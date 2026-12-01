@@ -1,4 +1,5 @@
-namespace ELearning.Catalog.Application;
+namespace ELearning.Catalog.Application.Abstractions;
+
 public interface IVideoStorageService
 {
     Task<string> UploadAsync(

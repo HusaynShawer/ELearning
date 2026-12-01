@@ -1,68 +1,116 @@
 using ELearning.Catalog.Application.Dtos;
 using ELearning.Catalog.Domain;
 using ELearning.Catalog.Infrastructure;
+using ELearning.SharedKernel.Application;
 using ELearning.SharedKernel.Application.Exceptions;
 
 namespace ELearning.Catalog.Application;
 
-public class SectionService
+public class SectionService : GenericService<Section, SectionDto, SectionDto>
 {
     private readonly SectionRepository _sectionRepository;
-    private readonly CourseService _courseService;
+    private readonly CourseRepository _courseRepository;
 
-    private readonly UnitOfWork _uow;
-
-    public SectionService(SectionRepository sectionRepository,
-                            CourseService courseService,
-                            UnitOfWork uow)
+    public SectionService(
+        SectionRepository sectionRepository,
+        CourseRepository courseRepository,
+        UnitOfWork uow)
+        : base(sectionRepository, uow.SaveAsync)
     {
         _sectionRepository = sectionRepository;
-        _courseService = courseService;
-        _uow = uow;
+        _courseRepository = courseRepository;
     }
 
-    public async Task AddSectionAsync(SectionDto sectionDto, Guid ownerId)
+    protected override string EntityName => "Section";
+
+    protected override Section BuildEntity(SectionDto dto, Guid ownerId)
     {
-        var course = await _courseService.GetByIdAsync(sectionDto.CourseId);
-        if (course is null)
-            throw new NotFoundException("Course not found.");
-
-        if (course.InstructorId != ownerId)
-            throw new ForbiddenException("You do not have permission to add a section to this course.");
-
-        var section = new Section
+        return new Section
         {
-            CourseId = sectionDto.CourseId,
-            Title = sectionDto.Title,
-            Order = sectionDto.Order,
-            Lessons = sectionDto.Lessons.Select(l => new Lesson
+            CourseId = dto.CourseId,
+            Title = dto.Title,
+            Order = dto.Order,
+            Lessons = dto.Lessons.Select(l => new Lesson
             {
                 Title = l.Title,
                 Type = l.Type,
                 ContentUrl = l.ContentUrl,
                 DurationSeconds = l.DurationSeconds,
                 Order = l.Order,
-                IsFreePreview = l.IsFreePreview
+                IsFreePreview = l.IsFreePreview,
+                CreatedByUserId = ownerId
             }).ToList()
         };
-
-        await _sectionRepository.AddAsync(section);
-        await _uow.SaveAsync();
     }
 
-    public async Task<IEnumerable<SectionDto>> GetAllAsync(Guid courseId)
+    protected override void ApplyChanges(Section entity, SectionDto dto)
     {
-        var sections = await _sectionRepository.GetAllAsync(courseId);
-        return sections.Any() ? sections : throw new NotFoundException("No sections found for this course.");
+        entity.Title = dto.Title;
+        entity.Order = dto.Order;
     }
 
-    public async Task<Section> GetByIdAsync(Guid sectionId)
+    protected override SectionDto ToResponse(Section entity)
     {
-        var section = await _sectionRepository.GetByIdAsync(sectionId);
-        if (section is null)
+        return new SectionDto
         {
-            throw new NotFoundException("Section not found.");
-        }
-        return section;
+            Id = entity.Id,
+            CourseId = entity.CourseId,
+            Title = entity.Title,
+            Order = entity.Order,
+            Lessons = entity.Lessons
+                .OrderBy(l => l.Order)
+                .Select(l => new LessonWithSectionDto
+                {
+                    Id = l.Id,
+                    Title = l.Title,
+                    Type = l.Type,
+                    ContentUrl = l.ContentUrl,
+                    DurationSeconds = l.DurationSeconds,
+                    Order = l.Order,
+                    IsFreePreview = l.IsFreePreview
+                })
+                .ToList()
+        };
+    }
+
+    protected override async Task ValidateCreateAsync(
+        SectionDto dto,
+        Guid ownerId,
+        bool isAdmin,
+        CancellationToken cancellationToken)
+    {
+        var course = await _courseRepository.GetByIdAsync(dto.CourseId, cancellationToken)
+            ?? throw new NotFoundException("Course not found.");
+
+        if (!isAdmin && course.InstructorId != ownerId)
+            throw new ForbiddenException("You do not have permission to add a section to this course.");
+    }
+
+    protected override Task<Section?> FindForResponseAsync(
+        Guid id,
+        CancellationToken cancellationToken)
+    {
+        return _sectionRepository.GetWithLessonsAsync(id, cancellationToken);
+    }
+
+    protected override async Task<bool> CanManageAsync(
+        Section entity,
+        Guid requesterId,
+        bool isAdmin,
+        CancellationToken cancellationToken)
+    {
+        if (isAdmin)
+            return true;
+
+        var course = await _courseRepository.GetByIdAsync(entity.CourseId, cancellationToken);
+        return course is not null && course.InstructorId == requesterId;
+    }
+
+    public async Task<IReadOnlyList<SectionDto>> GetByCourseIdAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default)
+    {
+        var sections = await _sectionRepository.GetByCourseIdAsync(courseId, cancellationToken);
+        return sections.Select(ToResponse).ToList();
     }
 }

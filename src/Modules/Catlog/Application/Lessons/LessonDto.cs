@@ -3,7 +3,7 @@ namespace ELearning.Catalog.Application.Dtos;
 
 public class LessonWithSectionDto
 {
-
+    public Guid Id { get; set; }
     public string Title { get; set; } = default!;
     public LessonType Type { get; set; }
     public string? ContentUrl { get; set; }
@@ -14,7 +14,7 @@ public class LessonWithSectionDto
 
 public class LessonDto
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid Id { get; set; }
     public Guid SectionId { get; set; }
 
     public string Title { get; set; } = default!;

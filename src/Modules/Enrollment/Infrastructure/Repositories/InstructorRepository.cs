@@ -1,33 +1,27 @@
 using ELearning.Enrollment.Domain;
+using ELearning.SharedKernel.Infrastructure;
 using EnrollmentEntity = ELearning.Enrollment.Domain.Enrollment;
 using Microsoft.EntityFrameworkCore;
 
 namespace ELearning.Enrollment.Infrastructure;
 
-public class InstructorRepository
+public class InstructorRepository : GenericRepository<EnrollmentEntity>
 {
-    private readonly EnrollmentDbContext _enrollmentDbContext;
-
-    public InstructorRepository(EnrollmentDbContext enrollmentDbContext)
+    public InstructorRepository(EnrollmentDbContext context) : base(context)
     {
-        _enrollmentDbContext = enrollmentDbContext;
     }
 
     public async Task<IEnumerable<EnrollmentEntity>> GetBindingEnrollmentsAsync(Guid courseId)
     {
-        var enrollments = await _enrollmentDbContext.Enrollments.Where(e => e.CourseId == courseId && e.Status == EnrollmentStatus.Active).ToListAsync();
-        return enrollments;
+        return await DbSet
+            .AsNoTracking()
+            .Where(e => e.CourseId == courseId && e.Status == EnrollmentStatus.Active)
+            .ToListAsync();
     }
 
     public async Task UpdateEnrollmentStatusAsync(EnrollmentEntity enrollment)
     {
-        _enrollmentDbContext.Enrollments.Update(enrollment);
-        await _enrollmentDbContext.SaveChangesAsync();
-    }
-
-    public async Task<IEnumerable<EnrollmentEntity>> GetAllBindingEnrollmentsAsync(Guid courseId)
-    {
-        var enrollments = await _enrollmentDbContext.Enrollments.Where(e => e.CourseId == courseId && e.Status == EnrollmentStatus.Active).ToListAsync();
-        return enrollments;
+        DbSet.Update(enrollment);
+        await Context.SaveChangesAsync();
     }
 }

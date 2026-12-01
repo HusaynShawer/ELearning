@@ -1,36 +1,56 @@
 using ELearning.Catalog.Application.Dtos;
 using ELearning.Catalog.Domain;
 using ELearning.Catalog.Infrastructure;
+using ELearning.SharedKernel.Application;
+using ELearning.SharedKernel.Application.Exceptions;
 
-namespace ELearning.Catalog.Application.Service;
+namespace ELearning.Catalog.Application;
 
-public class CategoryService
+public class CategoryService : GenericService<Category, CategoryDto, CategoryResponseDto>
 {
-    private readonly CategoryRepository _categoryRepository;
+    private readonly CourseRepository _courseRepository;
 
-    public CategoryService(CategoryRepository categoryRepository)
+    public CategoryService(
+        CategoryRepository categoryRepository,
+        CourseRepository courseRepository,
+        UnitOfWork uow)
+        : base(categoryRepository, uow.SaveAsync)
     {
-        _categoryRepository = categoryRepository;
+        _courseRepository = courseRepository;
     }
 
-    public async Task<IEnumerable<CategoryResponseDto>> GetAllCategoriesAsync()
-    {
-        var categories = await _categoryRepository.GetAllCategoriesAsync();
-        return categories.Select(cat => new CategoryResponseDto
-        {
-            Id = cat.Id,
-            Name = cat.Name,
-            Slug = cat.Slug
-        });
-    }
+    protected override string EntityName => "Category";
 
-    public async Task CreateCategoryAsync(CategoryDto cat)
+    protected override Category BuildEntity(CategoryDto dto, Guid ownerId)
     {
-        var category = new Category
+        return new Category
         {
-            Name = cat.Name,
-            Slug = cat.Slug
+            Name = dto.Name,
+            Slug = dto.Slug
         };
-        await _categoryRepository.AddCategoryAsync(category);
+    }
+
+    protected override void ApplyChanges(Category entity, CategoryDto dto)
+    {
+        entity.Name = dto.Name;
+        entity.Slug = dto.Slug;
+    }
+
+    protected override CategoryResponseDto ToResponse(Category entity)
+    {
+        return new CategoryResponseDto
+        {
+            Id = entity.Id,
+            Name = entity.Name,
+            Slug = entity.Slug
+        };
+    }
+
+    protected override async Task OnDeletingAsync(
+        Category entity,
+        CancellationToken cancellationToken)
+    {
+        if (await _courseRepository.AnyByCategoryAsync(entity.Id, cancellationToken))
+            throw new ConflictException("Category has courses and cannot be deleted.");
     }
 }

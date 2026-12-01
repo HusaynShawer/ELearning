@@ -1,20 +1,20 @@
-using ELearning.Catalog.Infrastructure;
+using ELearning.Catalog.Application.Abstractions;
 using ELearning.SharedKernel.Application.Exceptions;
 
-namespace ELearning.Catalog.Application;
+namespace ELearning.Catalog.Infrastructure.Storage;
 
 public class LocalVideoStorageService : IVideoStorageService
 {
     private readonly string _storagePath;
-    private readonly SectionService _sectionService;
-    private readonly CourseService _courseService;
     private readonly LessonRepository _lessonRepository;
+    private readonly SectionRepository _sectionRepository;
+    private readonly CourseRepository _courseRepository;
 
     public LocalVideoStorageService(
         IWebHostEnvironment environment,
-        SectionService sectionService,
-        CourseService courseService,
-        LessonRepository lessonRepository)
+        LessonRepository lessonRepository,
+        SectionRepository sectionRepository,
+        CourseRepository courseRepository)
     {
         _storagePath = Path.Combine(
             environment.ContentRootPath,
@@ -24,9 +24,9 @@ public class LocalVideoStorageService : IVideoStorageService
 
         Directory.CreateDirectory(_storagePath);
 
-        _sectionService = sectionService;
-        _courseService = courseService;
         _lessonRepository = lessonRepository;
+        _sectionRepository = sectionRepository;
+        _courseRepository = courseRepository;
     }
 
     public async Task<string> UploadAsync(
@@ -44,7 +44,7 @@ public class LocalVideoStorageService : IVideoStorageService
         if (!allowedExtensions.Contains(extension))
             throw new ValidationException("Unsupported video format.");
 
-        var relativePath = await GetLessonSavePathAsync(lessonId);
+        var relativePath = await GetLessonSavePathAsync(lessonId, cancellationToken);
 
         var directoryPath = Path.Combine(_storagePath, relativePath);
 
@@ -89,22 +89,18 @@ public class LocalVideoStorageService : IVideoStorageService
         await Task.CompletedTask;
     }
 
-    public async Task<string> GetLessonSavePathAsync(Guid lessonId)
+    public async Task<string> GetLessonSavePathAsync(
+        Guid lessonId,
+        CancellationToken cancellationToken = default)
     {
-        var lesson = await _lessonRepository.GetByIdAsync(lessonId);
+        var lesson = await _lessonRepository.GetByIdAsync(lessonId, cancellationToken)
+            ?? throw new NotFoundException("Lesson not found.");
 
-        if (lesson == null)
-            throw new NotFoundException("Lesson not found.");
+        var section = await _sectionRepository.GetByIdAsync(lesson.SectionId, cancellationToken)
+            ?? throw new NotFoundException("Section not found.");
 
-        var section = await _sectionService.GetByIdAsync(lesson.SectionId);
-
-        if (section == null)
-            throw new NotFoundException("Section not found.");
-
-        var course = await _courseService.GetByIdAsync(section.CourseId);
-
-        if (course == null)
-            throw new NotFoundException("Course not found.");
+        var course = await _courseRepository.GetByIdAsync(section.CourseId, cancellationToken)
+            ?? throw new NotFoundException("Course not found.");
 
         return Path.Combine(
             MakeSafeFolderName(course.Title),

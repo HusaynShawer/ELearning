@@ -1,53 +1,34 @@
-using ELearning.Catalog.Application.Dtos;
 using ELearning.Catalog.Domain;
+using ELearning.SharedKernel.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 
 namespace ELearning.Catalog.Infrastructure;
 
-public class SectionRepository
+public class SectionRepository : GenericRepository<Section>
 {
-    private readonly CatalogDbContext _context;
-
-    public SectionRepository(CatalogDbContext context)
+    public SectionRepository(CatalogDbContext context) : base(context)
     {
-        _context = context;
     }
 
-    public async Task AddAsync(Section section)
+    public async Task<IReadOnlyList<Section>> GetByCourseIdAsync(
+        Guid courseId,
+        CancellationToken cancellationToken = default)
     {
-        await _context.Sections.AddAsync(section);
-    }
-
-    public async Task<IEnumerable<SectionDto>> GetAllAsync(Guid courseId)
-    {
-        var sections = await _context.Sections
-            .Include(s => s.Course)
+        return await DbSet
+            .AsNoTracking()
             .Include(s => s.Lessons)
             .Where(s => s.CourseId == courseId)
             .OrderBy(s => s.Order)
-            .ToListAsync();
-
-        return sections.Select(s => new SectionDto
-        {
-            Id = s.Id,
-            CourseId = s.CourseId,
-            Title = s.Title,
-            Order = s.Order,
-            Lessons = (s.Lessons ?? Enumerable.Empty<Lesson>())
-                .OrderBy(l => l.Order)
-                .Select(l => new LessonWithSectionDto
-                {
-                    Type = l.Type,
-                    DurationSeconds = l.DurationSeconds,
-                    Order = l.Order,
-                    IsFreePreview = l.IsFreePreview
-                })
-                .ToList()
-        }).ToList();
+            .ToListAsync(cancellationToken);
     }
 
-    public async Task<Section?> GetByIdAsync(Guid sectionId)
+    public async Task<Section?> GetWithLessonsAsync(
+        Guid id,
+        CancellationToken cancellationToken = default)
     {
-        return await _context.Sections.FindAsync(sectionId);
+        return await DbSet
+            .AsNoTracking()
+            .Include(s => s.Lessons)
+            .FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
     }
 }

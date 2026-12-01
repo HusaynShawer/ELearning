@@ -1,6 +1,7 @@
 using ELearning.Catalog.Application;
-using ELearning.Catalog.Application.Service;
+using ELearning.Catalog.Application.Abstractions;
 using ELearning.Catalog.Infrastructure;
+using ELearning.Catalog.Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 
 namespace ELearning.Catalog;
@@ -12,18 +13,22 @@ public static class CatalogModuleExtensions
         services.AddDbContext<CatalogDbContext>(o =>
             o.UseNpgsql(config.GetConnectionString("Default"),
                 s => s.MigrationsHistoryTable("__EFMigrationsHistory", CatalogDbContext.Schema)));
-        // repos
+
+        // Repositories
         services.AddScoped<CourseRepository>();
         services.AddScoped<SectionRepository>();
         services.AddScoped<CategoryRepository>();
         services.AddScoped<LessonRepository>();
-//      services
+        services.AddScoped<UnitOfWork>();
+
+        // Services
         services.AddScoped<CourseService>();
         services.AddScoped<CategoryService>();
         services.AddScoped<SectionService>();
         services.AddScoped<LessonService>();
-        services.AddScoped<UnitOfWork>();
-        services.AddScoped<IVideoStorageService , LocalVideoStorageService>();
+        services.AddScoped<LearningService>();
+        services.AddScoped<IVideoStorageService, LocalVideoStorageService>();
+
         return services;
     }
 }

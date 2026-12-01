@@ -1,25 +1,26 @@
 using ELearning.Catalog.Application.Dtos;
 using ELearning.Catalog.Domain;
 using ELearning.Catalog.Infrastructure;
+using ELearning.SharedKernel.Application;
 using ELearning.SharedKernel.Application.Exceptions;
 
 namespace ELearning.Catalog.Application;
 
-public class CourseService
+public class CourseService : GenericService<Course, CourseRequestDto, CourseResponseDto>
 {
     private readonly CourseRepository _courseRepo;
-    private readonly UnitOfWork _uow;
 
-    public CourseService(CourseRepository courseRepository,
-                            UnitOfWork uow)
+    public CourseService(CourseRepository courseRepository, UnitOfWork uow)
+        : base(courseRepository, uow.SaveAsync)
     {
         _courseRepo = courseRepository;
-        _uow = uow;
     }
 
-    public async Task<CourseResponseDto> CreateAsync(CourseRequestDto dto, Guid ownerId)
+    protected override string EntityName => "Course";
+
+    protected override Course BuildEntity(CourseRequestDto dto, Guid ownerId)
     {
-        var course = new Course
+        return new Course
         {
             Title = dto.Title,
             Slug = dto.Slug,
@@ -31,11 +32,11 @@ public class CourseService
             Status = dto.Status,
             CategoryId = dto.CategoryId,
             InstructorId = ownerId,
-
             Sections = dto.Sections.Select(s => new Section
             {
                 Title = s.Title,
                 Order = s.Order,
+                CreatedByUserId = ownerId,
                 Lessons = s.Lessons.Select(l => new Lesson
                 {
                     Title = l.Title,
@@ -43,13 +44,27 @@ public class CourseService
                     Type = l.Type,
                     ContentUrl = l.ContentUrl,
                     DurationSeconds = l.DurationSeconds,
+                    IsFreePreview = l.IsFreePreview,
+                    CreatedByUserId = ownerId
                 }).ToList()
             }).ToList()
         };
+    }
 
-        await _courseRepo.AddCourseAsync(course);
-        await _uow.SaveAsync();
+    protected override void ApplyChanges(Course entity, CourseRequestDto dto)
+    {
+        entity.Title = dto.Title;
+        entity.Slug = dto.Slug;
+        entity.Description = dto.Description;
+        entity.ThumbnailUrl = dto.ThumbnailUrl;
+        entity.Price = dto.Price;
+        entity.Level = dto.Level;
+        entity.Status = dto.Status;
+        entity.CategoryId = dto.CategoryId;
+    }
 
+    protected override CourseResponseDto ToResponse(Course course)
+    {
         return new CourseResponseDto
         {
             CourseId = course.Id,
@@ -60,81 +75,49 @@ public class CourseService
             Level = course.Level,
             CategoryId = course.CategoryId,
             InstructorId = course.InstructorId,
-
             Sections = course.Sections.Select(s => new SectionWithCourseDto
             {
                 Title = s.Title,
                 Order = s.Order,
                 Lessons = s.Lessons.Select(l => new LessonWithSectionDto
                 {
+                    Id = l.Id,
                     Title = l.Title,
                     Order = l.Order,
                     Type = l.Type,
                     ContentUrl = l.ContentUrl,
                     DurationSeconds = l.DurationSeconds,
+                    IsFreePreview = l.IsFreePreview
                 }).ToList()
             }).ToList()
         };
     }
 
-    public async Task<CourseResponseDto> GetByIdAsync(Guid courseId)
+    protected override Task<Course?> FindForResponseAsync(
+        Guid id,
+        CancellationToken cancellationToken)
     {
-        var course = await _courseRepo.GetCourseByIdAsync(courseId);
-        if (course == null)
-            throw new NotFoundException("Course not found.");
-
-        return new CourseResponseDto
-        {
-            CourseId = course.Id,
-            Title = course.Title,
-            Description = course.Description,
-            ThumbnailUrl = course.ThumbnailUrl,
-            Price = course.Price,
-            Level = course.Level,
-            CategoryId = course.CategoryId,
-            InstructorId = course.InstructorId,
-
-            Sections = course.Sections.Select(s => new SectionWithCourseDto
-            {
-                Title = s.Title,
-                Order = s.Order,
-                Lessons = s.Lessons.Select(l => new LessonWithSectionDto
-                {
-                    Title = l.Title,
-                    Order = l.Order,
-                    Type = l.Type,
-                    DurationSeconds = l.DurationSeconds,
-                }).ToList()
-            }).ToList()
-        };
+        return _courseRepo.GetCourseByIdAsync(id, cancellationToken);
     }
 
-    internal async Task<IEnumerable<CourseResponseDto>> GetAllCoursesAsync()
+    protected override Task<bool> CanManageAsync(
+        Course entity,
+        Guid requesterId,
+        bool isAdmin,
+        CancellationToken cancellationToken)
     {
-        var courses = await _courseRepo.GetAllCoursesAsync();
-        return courses.Select(course => new CourseResponseDto
-        {
-            CourseId = course.Id,
-            Title = course.Title,
-            Description = course.Description,
-            ThumbnailUrl = course.ThumbnailUrl,
-            Price = course.Price,
-            Level = course.Level,
-            CategoryId = course.CategoryId,
-            InstructorId = course.InstructorId,
+        return Task.FromResult(
+            isAdmin ||
+            entity.InstructorId == requesterId ||
+            entity.CreatedByUserId == requesterId);
+    }
 
-            Sections = course.Sections.Select(s => new SectionWithCourseDto
-            {
-                Title = s.Title,
-                Order = s.Order,
-                Lessons = s.Lessons.Select(l => new LessonWithSectionDto
-                {
-                    Title = l.Title,
-                    Order = l.Order,
-                    Type = l.Type,
-                    DurationSeconds = l.DurationSeconds,
-                }).ToList()
-            }).ToList()
-        });
+    public async Task<bool> IsOwnerAsync(
+        Guid courseId,
+        Guid userId,
+        CancellationToken cancellationToken = default)
+    {
+        var course = await _courseRepo.GetByIdAsync(courseId, cancellationToken);
+        return course is not null && course.InstructorId == userId;
     }
 }

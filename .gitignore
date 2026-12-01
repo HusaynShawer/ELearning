@@ -22,6 +22,6 @@ FILE_CHANGES.txt
 # Logs
 *.log
 VIDEO_STORAGE_GUIDE.txt
-Storage
+/Storage
 BACKEND_PROJECT_REVIEW.txt
 .opencode
