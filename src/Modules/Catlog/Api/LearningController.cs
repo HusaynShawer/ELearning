@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ELearning.Catalog.Application;
 using ELearning.Catalog.Application.Dtos;
 using ELearning.Enrollment.Application;
+using ELearning.Identity.Domain;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -27,11 +28,12 @@ public class LearningController : ControllerBase
         if (!Guid.TryParse(userId, out var studentId))
             return Unauthorized();
 
-        var isEnrolled = await _enrollmentService.IsEnrolledAsync(studentId, courseId);
-        if (!isEnrolled)
+        var course = await _learningService.GetByIdAsync(courseId);
+
+        var canManage = User.IsInRole(Roles.Admin) || course.InstructorId == studentId;
+        if (!canManage && !await _enrollmentService.IsEnrolledAsync(studentId, courseId))
             return Forbid();
 
-        var course = await _learningService.GetByIdAsync(courseId);
         return Ok(course);
     }
 }

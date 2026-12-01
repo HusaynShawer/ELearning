@@ -387,9 +387,8 @@ export function LearnPage() {
               aria-hidden="true"
             />
             Lesson completion is saved in this browser. The backend does not
-            expose lesson progress endpoints yet. When content is available,
-            videos uploaded to local storage still cannot be streamed because
-            the API has no static file or streaming endpoint.
+            expose lesson progress endpoints yet. Videos uploaded to local
+            storage are streamed from the API media endpoint.
           </p>
         </div>
 

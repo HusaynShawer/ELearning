@@ -6,6 +6,7 @@ using ELearning.Identity.Domain;
 using ELearning.Identity.Infrastructure.Seeders;
 using ELearning.SharedKernel.API.ExceptionHandling;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -40,12 +41,20 @@ builder.Services.AddEnrollmentModule(builder.Configuration);
 
 var app = builder.Build();
 
+var videosPath = Path.Combine(app.Environment.ContentRootPath, "Storage", "Videos");
+Directory.CreateDirectory(videosPath);
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 app.UseExceptionHandler();
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(videosPath),
+    RequestPath = "/api/media/videos"
+});
 app.UseAuthentication();
 app.UseAuthorization();
 

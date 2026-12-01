@@ -33,6 +33,19 @@ function buildUrl(path: string, root = false): string {
   return `${base}${path.startsWith('/') ? path : `/${path}`}`
 }
 
+export function mediaUrl(path: string): string {
+  const segments = path
+    .replace(/^\/+/, '')
+    .split('/')
+    .map(encodeURIComponent)
+
+  return `${API_BASE_URL}/media/videos/${segments.join('/')}`
+}
+
+export function resolveMediaUrl(url: string): string {
+  return /^https?:\/\//i.test(url) ? url : mediaUrl(url)
+}
+
 async function parseError(response: Response): Promise<ApiError> {
   let message = response.statusText || 'Request failed'
   const details: string[] = []

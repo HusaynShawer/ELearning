@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ELearning.Catalog.Application;
 using ELearning.Catalog.Application.Dtos;
+using ELearning.Identity.Domain;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,6 +31,13 @@ public class Lessoncontroller : ControllerBase
     public async Task<ActionResult<IEnumerable<LessonDto>>> GetAll(Guid sectionId)
     {
         var lessons = await _lessonService.GetAllAsync(sectionId);
+
+        if (!await CanManageSectionAsync(sectionId))
+        {
+            foreach (var lesson in lessons)
+                lesson.ContentUrl = null;
+        }
+
         return Ok(lessons);
     }
     [HttpPost("{id}/video")]
@@ -55,5 +63,18 @@ public class Lessoncontroller : ControllerBase
         {
             Message = "Video uploaded successfully"
         });
+    }
+
+    private async Task<bool> CanManageSectionAsync(Guid sectionId)
+    {
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (!Guid.TryParse(userId, out var gId))
+            return false;
+
+        if (User.IsInRole(Roles.Admin))
+            return true;
+
+        var course = await _lessonService.GetCourseBySectionIdAsync(sectionId);
+        return course.InstructorId == gId;
     }
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Plus, UploadSimple } from '@phosphor-icons/react'
+import { PlayCircle, Plus, UploadSimple } from '@phosphor-icons/react'
+import { resolveMediaUrl } from '@/api/client'
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -26,6 +27,7 @@ export function SectionCard({ section, courseId, canEdit }: SectionCardProps) {
   const lessonsQuery = useLessons(section.id)
   const [showAddLesson, setShowAddLesson] = useState(false)
   const [uploadLessonId, setUploadLessonId] = useState<string | null>(null)
+  const [previewLessonId, setPreviewLessonId] = useState<string | null>(null)
 
   const lessons = lessonsQuery.data ?? []
   const nextOrder =
@@ -111,6 +113,22 @@ export function SectionCard({ section, courseId, canEdit }: SectionCardProps) {
                     <Badge variant="success">Preview</Badge>
                   ) : null}
 
+                  {lesson.type === LessonTypes.Video &&
+                  lesson.contentUrl ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setPreviewLessonId((current) =>
+                          current === lesson.id ? null : lesson.id,
+                        )
+                      }
+                      leftIcon={<PlayCircle className="size-4" />}
+                    >
+                      Watch
+                    </Button>
+                  ) : null}
+
                   {canEdit && lesson.type === LessonTypes.Video ? (
                     <Button
                       variant="ghost"
@@ -126,6 +144,17 @@ export function SectionCard({ section, courseId, canEdit }: SectionCardProps) {
                     </Button>
                   ) : null}
                 </div>
+
+                {previewLessonId === lesson.id && lesson.contentUrl ? (
+                  <video
+                    controls
+                    preload="metadata"
+                    className="mt-3 w-full rounded-lg border border-border bg-black"
+                    src={resolveMediaUrl(lesson.contentUrl)}
+                  >
+                    Your browser does not support embedded video.
+                  </video>
+                ) : null}
 
                 {canEdit && uploadLessonId === lesson.id ? (
                   <VideoUpload

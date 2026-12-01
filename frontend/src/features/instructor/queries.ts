@@ -6,6 +6,7 @@ import { sectionsApi } from '@/api/endpoints/sections'
 import { queryKeys } from '@/api/queryKeys'
 import { useAuth } from '@/contexts/AuthContext'
 import { isApiError } from '@/lib/errors'
+import { Roles } from '@/types/auth'
 import type { Course, Lesson, Section } from '@/types/api'
 
 async function listSections(courseId: string): Promise<Section[]> {
@@ -33,9 +34,10 @@ export function useOwnCourses() {
     queryFn: coursesApi.list,
   })
 
-  const courses = (query.data ?? []).filter(
-    (course) => course.instructorId === user?.id,
-  )
+  const isAdmin = user?.roles.includes(Roles.Admin) ?? false
+  const courses = isAdmin
+    ? (query.data ?? [])
+    : (query.data ?? []).filter((course) => course.instructorId === user?.id)
 
   return { ...query, courses }
 }

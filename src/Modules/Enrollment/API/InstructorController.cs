@@ -1,6 +1,7 @@
-using System.Reflection.Metadata.Ecma335;
 using System.Security.Claims;
 using ELearning.Enrollment.Application;
+using ELearning.Enrollment.Domain;
+using ELearning.Identity.Domain;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,17 +24,28 @@ public class InstructorController : ControllerBase
         if(!Guid.TryParse(userId,out var gId))
             return Unauthorized();
 
-        var enrollments = await _instructorService.GetBindingAllEnrollmentsAsync(gId);
+        var isAdmin = User.IsInRole(Roles.Admin);
+        var enrollments = await _instructorService.GetBindingAllEnrollmentsAsync(gId, isAdmin);
         return Ok(enrollments);
     }
 
     [HttpGet("/Confirm/{id}")]
-    public async Task<ActionResult> EnrollmentConfirm(EnrollmentConfirmDto enrollmentConfirmDto)
+    [HttpPatch("/Confirm/{id}")]
+    [Authorize(Policy = "InstructorOrAdmin")]
+    public async Task<ActionResult> EnrollmentConfirm(
+        Guid id,
+        [FromQuery] EnrollmentStatus status)
     {
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if(!Guid.TryParse(userId,out var gId))
             return Unauthorized();
-        await _instructorService.ConfirmEnrollmentAsync(enrollmentConfirmDto,gId);
+
+        var isAdmin = User.IsInRole(Roles.Admin);
+        await _instructorService.ConfirmEnrollmentAsync(
+            new EnrollmentConfirmDto { Id = id, Status = status },
+            gId,
+            isAdmin);
+
         return Ok();
     }
 }

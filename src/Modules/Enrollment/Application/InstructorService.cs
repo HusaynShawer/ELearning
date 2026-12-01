@@ -44,39 +44,39 @@ public class InstructorService
         throw new ForbiddenException("Only the course owner can view enrollment requests.");
     }
 
-    public async Task<IEnumerable<EnrollmentResponseDto>> GetBindingAllEnrollmentsAsync(Guid instructorId)
+    public async Task<IEnumerable<EnrollmentResponseDto>> GetBindingAllEnrollmentsAsync(Guid instructorId, bool isAdmin = false)
     {
-        var courses = await _courseRepository.GetCoursesByInstructorAsync(instructorId);
-        var coursesIds = new List<Guid>();
+        List<EnrollmentEntity> instructorEnrollments;
 
-        if (courses is null || !courses.Any())
+        if (isAdmin)
         {
-            throw new NotFoundException("No courses found for this instructor.");
+            instructorEnrollments = (await _enrollmentRepository.GetAllAsync()).ToList();
         }
-
-        foreach (var item in courses)
+        else
         {
-            if (courses is not null)
-                coursesIds.Add(item.Id);
-            else
-                continue;
-        }
+            var courses = await _courseRepository.GetCoursesByInstructorAsync(instructorId);
 
-        var instructorEnrollments = new List<EnrollmentEntity>();
-        foreach (Guid Id in coursesIds)
-        {
-            var allEnrollment = await _enrollmentRepository.GetByCourseIdAsync(Id);
-            if (allEnrollment is null || !allEnrollment.Any())
+            if (courses is null || !courses.Any())
             {
-                throw new NotFoundException("No enrollments found for this instructor.");
+                throw new NotFoundException("No courses found for this instructor.");
             }
-            foreach (var item in allEnrollment)
+
+            instructorEnrollments = new List<EnrollmentEntity>();
+            foreach (var course in courses)
             {
-                if (item is null)
+                var allEnrollment = await _enrollmentRepository.GetByCourseIdAsync(course.Id);
+                if (allEnrollment is null)
                     continue;
-                instructorEnrollments.Add(item);
+
+                foreach (var item in allEnrollment)
+                {
+                    if (item is null)
+                        continue;
+                    instructorEnrollments.Add(item);
+                }
             }
         }
+
         return instructorEnrollments.Select(ie => new EnrollmentResponseDto
         {
             Id = ie.Id,
@@ -85,18 +85,18 @@ public class InstructorService
         });
     }
 
-    public async Task ConfirmEnrollmentAsync(EnrollmentConfirmDto enrollmentConfirmDto, Guid ownerId)
+    public async Task ConfirmEnrollmentAsync(EnrollmentConfirmDto enrollmentConfirmDto, Guid ownerId, bool isAdmin = false)
     {
         var enrollment = await _enrollmentRepository.GetByIdAsync(enrollmentConfirmDto.Id);
         if (enrollment is null)
             throw new NotFoundException("Enrollment not found.");
 
-        var isOwner = await _helper.IsOwner(enrollment.CourseId, ownerId);
-        if (!isOwner)
-            throw new ForbiddenException("You do not have permission to confirm this enrollment.");
-
-        if (enrollment is null)
-            throw new NotFoundException("Enrollment not found.");
+        if (!isAdmin)
+        {
+            var isOwner = await _helper.IsOwner(enrollment.CourseId, ownerId);
+            if (!isOwner)
+                throw new ForbiddenException("You do not have permission to confirm this enrollment.");
+        }
 
         enrollment.Status = enrollmentConfirmDto.Status;
         await _instructorRepository.UpdateEnrollmentStatusAsync(enrollment);

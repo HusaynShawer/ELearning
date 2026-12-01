@@ -16,14 +16,11 @@ export const instructorApi = {
   },
 
   confirmEnrollment(enrollmentId: string, status: EnrollmentStatus) {
-    const params = new URLSearchParams({
-      id: enrollmentId,
-      status: String(status),
-    })
+    const params = new URLSearchParams({ status: String(status) })
 
     return apiRootRequest<void>(
       `/Confirm/${encodeURIComponent(enrollmentId)}?${params.toString()}`,
-      { method: 'GET' },
+      { method: 'PATCH' },
     )
   },
 }

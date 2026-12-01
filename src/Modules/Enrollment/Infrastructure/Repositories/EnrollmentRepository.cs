@@ -39,4 +39,9 @@ public class EnrollmentRepository
         var enrollment = await _context.Enrollments.Where(e => e.CourseId == courseId).ToListAsync();
         return enrollment;
     }
+
+    public async Task<IEnumerable<EnrollmentEntity>> GetAllAsync()
+    {
+        return await _context.Enrollments.ToListAsync();
+    }
 }

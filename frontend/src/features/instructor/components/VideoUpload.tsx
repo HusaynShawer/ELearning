@@ -44,8 +44,7 @@ export function VideoUpload({
       toast({
         variant: 'success',
         title: 'Video uploaded',
-        description:
-          'The file is stored on the API server. Streaming still needs a backend static-file endpoint.',
+        description: 'The video is now available in the lesson player.',
       })
       setFile(null)
       setUploadError(null)

@@ -6,7 +6,7 @@ import {
   Info,
   LockSimple,
 } from '@phosphor-icons/react'
-import { Alert } from '@/components/ui/Alert'
+import { mediaUrl } from '@/api/client'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { LessonTypeIcon } from '@/components/learning/LessonTypeIcon'
 import {
@@ -18,14 +18,13 @@ import {
 type VideoSource =
   | { kind: 'youtube' | 'vimeo' | 'video'; src: string }
   | { kind: 'external'; src: string }
-  | { kind: 'relative' }
   | { kind: 'empty' }
 
 function resolveVideoSource(url: string | null): VideoSource {
   if (!url) return { kind: 'empty' }
 
   if (!/^https?:\/\//i.test(url)) {
-    return { kind: 'relative' }
+    return { kind: 'video', src: mediaUrl(url) }
   }
 
   const youtube = url.match(
@@ -75,17 +74,6 @@ function VideoContent({ lesson }: { lesson: CourseLessonSummary }) {
         title="No video attached"
         description="This lesson does not have a video URL yet."
       />
-    )
-  }
-
-  if (source.kind === 'relative') {
-    return (
-      <Alert variant="warning" title="Video streaming is not available">
-        This lesson points to a video uploaded to the backend&apos;s local
-        storage. The API does not expose a static file or streaming endpoint
-        yet, so the file cannot be played here. Instructors can attach an
-        external video URL instead.
-      </Alert>
     )
   }
 

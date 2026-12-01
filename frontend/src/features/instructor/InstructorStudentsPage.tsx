@@ -149,12 +149,6 @@ export function InstructorStudentsPage() {
         and there is no endpoint to list all students separately.
       </Alert>
 
-      <Alert variant="info" title="A backend quirk can hide enrollments">
-        The instructor endpoint returns 404 for the whole list if any one of
-        your courses has no enrollments. If the list looks incomplete, check
-        each course or ask the backend owner to fix the aggregation.
-      </Alert>
-
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Enrollments"
@@ -308,8 +302,8 @@ export function InstructorStudentsPage() {
       <Alert variant="info" title="How status updates work">
         Status changes use the backend&apos;s existing{' '}
         <code className="font-mono text-xs">/Confirm/&#123;id&#125;</code>{' '}
-        route. Only the course owner can change an enrollment, and the API
-        accepts the status as a query parameter.
+        route. Course owners and administrators can change an enrollment, and
+        the API accepts the status as a query parameter.
       </Alert>
     </div>
   )

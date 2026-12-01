@@ -136,6 +136,12 @@ export function InstructorCourseWorkspacePage() {
         actions={
           <>
             <Link
+              to={`/learn/${course.courseId}`}
+              className={buttonStyles({ size: 'sm' })}
+            >
+              Preview course
+            </Link>
+            <Link
               to={`/catalog/${course.courseId}`}
               className={buttonStyles({ variant: 'outline', size: 'sm' })}
             >
@@ -279,7 +285,6 @@ export function InstructorCourseWorkspacePage() {
                   'No update or delete endpoints for courses, sections, or lessons.',
                   'No reorder endpoint; order is set when records are created.',
                   'No quiz, question, attempt, or result endpoints.',
-                  'No static file or video streaming endpoint for uploaded files.',
                   'Lesson list responses omit content URLs.',
                 ].map((item) => (
                   <li
@@ -318,9 +323,8 @@ export function InstructorCourseWorkspacePage() {
 
           <p className="flex items-start gap-2 text-xs text-muted-foreground">
             <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-            Uploaded videos are written to the API server&apos;s Storage folder.
-            Add a static file endpoint before trying to play them in the
-            student player.
+            Uploaded videos are streamed from the API media endpoint. Open the
+            course learn page to preview them as an instructor or administrator.
           </p>
         </aside>
       </div>
