@@ -82,8 +82,8 @@ public class SectionService : GenericService<Section, SectionDto, SectionDto>
         var course = await _courseRepository.GetByIdAsync(dto.CourseId, cancellationToken)
             ?? throw new NotFoundException("Course not found.");
 
-        if (!isAdmin && course.InstructorId != ownerId)
-            throw new ForbiddenException("You do not have permission to add a section to this course.");
+        if (course.InstructorId != ownerId)
+            throw new ForbiddenException("Only the course owner can add a section to this course.");
     }
 
     protected override Task<Section?> FindForResponseAsync(

@@ -69,10 +69,12 @@ public class CourseService : GenericService<Course, CourseRequestDto, CourseResp
         {
             CourseId = course.Id,
             Title = course.Title,
+            Slug = course.Slug,
             Description = course.Description,
             ThumbnailUrl = course.ThumbnailUrl,
             Price = course.Price,
             Level = course.Level,
+            Status = course.Status,
             CategoryId = course.CategoryId,
             InstructorId = course.InstructorId,
             Sections = course.Sections.Select(s => new SectionWithCourseDto

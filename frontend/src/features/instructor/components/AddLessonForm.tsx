@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { Plus } from '@phosphor-icons/react'
+import { Check, Plus } from '@phosphor-icons/react'
 import { lessonsApi } from '@/api/endpoints/lessons'
 import { queryKeys } from '@/api/queryKeys'
 import { Alert } from '@/components/ui/Alert'
@@ -14,7 +14,7 @@ import { Select } from '@/components/ui/Select'
 import { Textarea } from '@/components/ui/Textarea'
 import { useToast } from '@/contexts/ToastContext'
 import { getErrorMessage } from '@/lib/errors'
-import { LessonTypes } from '@/types/api'
+import { LessonTypes, type Lesson } from '@/types/api'
 
 const lessonSchema = z.object({
   title: z.string().min(3, 'Title must be at least 3 characters.'),
@@ -35,18 +35,23 @@ interface AddLessonFormProps {
   courseId: string
   sectionId: string
   nextOrder: number
-  onCreated?: () => void
+  lesson?: Lesson
+  onSaved?: () => void
+  onCancel?: () => void
 }
 
 export function AddLessonForm({
   courseId,
   sectionId,
   nextOrder,
-  onCreated,
+  lesson,
+  onSaved,
+  onCancel,
 }: AddLessonFormProps) {
   const queryClient = useQueryClient()
   const { toast } = useToast()
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const isEditing = Boolean(lesson)
 
   const {
     register,
@@ -58,32 +63,37 @@ export function AddLessonForm({
   } = useForm<LessonFormValues>({
     resolver: zodResolver(lessonSchema),
     defaultValues: {
-      title: '',
-      type: LessonTypes.Video,
-      contentUrl: '',
-      durationSeconds: 0,
-      order: nextOrder,
-      isFreePreview: false,
+      title: lesson?.title ?? '',
+      type: lesson?.type ?? LessonTypes.Video,
+      contentUrl: lesson?.contentUrl ?? '',
+      durationSeconds: lesson?.durationSeconds ?? 0,
+      order: lesson?.order ?? nextOrder,
+      isFreePreview: lesson?.isFreePreview ?? false,
     },
   })
 
   const lessonType = Number(watch('type'))
 
   useEffect(() => {
-    setValue('order', nextOrder)
-  }, [nextOrder, setValue])
+    if (!lesson) {
+      setValue('order', nextOrder)
+    }
+  }, [lesson, nextOrder, setValue])
 
   const mutation = useMutation({
-    mutationFn: (values: LessonFormValues) =>
-      lessonsApi.create({
-        sectionId,
+    mutationFn: (values: LessonFormValues) => {
+      const body = {
+        sectionId: lesson?.sectionId ?? sectionId,
         title: values.title,
         type: values.type as 1 | 2 | 3,
         contentUrl: values.contentUrl.trim() || null,
         durationSeconds: values.durationSeconds,
         order: values.order,
         isFreePreview: values.isFreePreview,
-      }),
+      }
+
+      return lesson ? lessonsApi.update(lesson.id, body) : lessonsApi.create(body)
+    },
     onSuccess: () => {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.lessons(sectionId),
@@ -96,19 +106,21 @@ export function AddLessonForm({
       })
       toast({
         variant: 'success',
-        title: 'Lesson added',
-        description: 'Upload a video or add the next lesson when ready.',
+        title: isEditing ? 'Lesson updated' : 'Lesson added',
+        description: isEditing
+          ? 'The curriculum now reflects the new lesson details.'
+          : 'Upload a video or add the next lesson when ready.',
       })
       reset({
         title: '',
         type: LessonTypes.Video,
         contentUrl: '',
         durationSeconds: 0,
-        order: nextOrder + 1,
+        order: nextOrder,
         isFreePreview: false,
       })
       setSubmitError(null)
-      onCreated?.()
+      onSaved?.()
     },
     onError: (error) => setSubmitError(getErrorMessage(error)),
   })
@@ -120,7 +132,10 @@ export function AddLessonForm({
       noValidate
     >
       {submitError ? (
-        <Alert variant="error" title="Could not add the lesson">
+        <Alert
+          variant="error"
+          title={isEditing ? 'Could not update the lesson' : 'Could not add the lesson'}
+        >
           {submitError}
         </Alert>
       ) : null}
@@ -196,12 +211,18 @@ export function AddLessonForm({
           type="submit"
           size="sm"
           isLoading={isSubmitting || mutation.isPending}
-          leftIcon={<Plus className="size-4" />}
+          leftIcon={
+            isEditing ? (
+              <Check className="size-4" />
+            ) : (
+              <Plus className="size-4" />
+            )
+          }
         >
-          Add lesson
+          {isEditing ? 'Save lesson' : 'Add lesson'}
         </Button>
-        {onCreated ? (
-          <Button type="button" variant="ghost" size="sm" onClick={onCreated}>
+        {onCancel ? (
+          <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
             Cancel
           </Button>
         ) : null}

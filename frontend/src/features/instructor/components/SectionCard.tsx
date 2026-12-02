@@ -1,6 +1,16 @@
 import { useState } from 'react'
-import { PlayCircle, Plus, UploadSimple } from '@phosphor-icons/react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  PencilSimple,
+  PlayCircle,
+  Plus,
+  Trash,
+  UploadSimple,
+} from '@phosphor-icons/react'
 import { resolveMediaUrl } from '@/api/client'
+import { lessonsApi } from '@/api/endpoints/lessons'
+import { sectionsApi } from '@/api/endpoints/sections'
+import { queryKeys } from '@/api/queryKeys'
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -8,8 +18,11 @@ import { Card, CardContent, CardHeader } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { LessonTypeIcon } from '@/components/learning/LessonTypeIcon'
 import { AddLessonForm } from '@/features/instructor/components/AddLessonForm'
+import { AddSectionForm } from '@/features/instructor/components/AddSectionForm'
 import { VideoUpload } from '@/features/instructor/components/VideoUpload'
 import { useLessons } from '@/features/instructor/queries'
+import { useToast } from '@/contexts/ToastContext'
+import { getErrorMessage } from '@/lib/errors'
 import { formatDuration, pluralize } from '@/lib/format'
 import {
   LessonTypes,
@@ -21,17 +34,72 @@ interface SectionCardProps {
   section: Section
   courseId: string
   canEdit: boolean
+  canCreate: boolean
 }
 
-export function SectionCard({ section, courseId, canEdit }: SectionCardProps) {
+export function SectionCard({
+  section,
+  courseId,
+  canEdit,
+  canCreate,
+}: SectionCardProps) {
+  const queryClient = useQueryClient()
+  const { toast } = useToast()
   const lessonsQuery = useLessons(section.id)
   const [showAddLesson, setShowAddLesson] = useState(false)
+  const [editingSection, setEditingSection] = useState(false)
+  const [editingLessonId, setEditingLessonId] = useState<string | null>(null)
   const [uploadLessonId, setUploadLessonId] = useState<string | null>(null)
   const [previewLessonId, setPreviewLessonId] = useState<string | null>(null)
+  const [confirmSectionDelete, setConfirmSectionDelete] = useState(false)
+  const [confirmLessonDeleteId, setConfirmLessonDeleteId] = useState<
+    string | null
+  >(null)
 
   const lessons = lessonsQuery.data ?? []
   const nextOrder =
     lessons.reduce((max, lesson) => Math.max(max, lesson.order), 0) + 1
+
+  const deleteSectionMutation = useMutation({
+    mutationFn: () => sectionsApi.remove(section.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.sections(courseId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.course(courseId),
+      })
+      toast({ variant: 'success', title: 'Section deleted' })
+    },
+    onError: (error) =>
+      toast({
+        variant: 'error',
+        title: 'Could not delete the section',
+        description: getErrorMessage(error),
+      }),
+  })
+
+  const deleteLessonMutation = useMutation({
+    mutationFn: (lessonId: string) => lessonsApi.remove(lessonId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.lessons(section.id),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.sections(courseId),
+      })
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.course(courseId),
+      })
+      toast({ variant: 'success', title: 'Lesson deleted' })
+    },
+    onError: (error) =>
+      toast({
+        variant: 'error',
+        title: 'Could not delete the lesson',
+        description: getErrorMessage(error),
+      }),
+  })
 
   return (
     <Card>
@@ -52,26 +120,91 @@ export function SectionCard({ section, courseId, canEdit }: SectionCardProps) {
           </div>
 
           {canEdit ? (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowAddLesson((value) => !value)}
-              leftIcon={<Plus className="size-4" />}
-            >
-              Add lesson
-            </Button>
+            <div className="flex flex-wrap items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setEditingSection((value) => !value)
+                  setShowAddLesson(false)
+                }}
+                leftIcon={<PencilSimple className="size-4" />}
+              >
+                {editingSection ? 'Close editor' : 'Edit'}
+              </Button>
+              {canCreate ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setShowAddLesson((value) => !value)
+                    setEditingSection(false)
+                  }}
+                  leftIcon={<Plus className="size-4" />}
+                >
+                  Add lesson
+                </Button>
+              ) : null}
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-destructive hover:bg-destructive-soft"
+                onClick={() => setConfirmSectionDelete((value) => !value)}
+                leftIcon={<Trash className="size-4" />}
+              >
+                Delete
+              </Button>
+            </div>
           ) : null}
         </div>
       </CardHeader>
 
       <CardContent className="pt-4 sm:pt-4">
-        {showAddLesson ? (
+        {editingSection ? (
+          <div className="mb-4">
+            <AddSectionForm
+              courseId={courseId}
+              nextOrder={nextOrder}
+              section={section}
+              onSaved={() => setEditingSection(false)}
+              onCancel={() => setEditingSection(false)}
+            />
+          </div>
+        ) : null}
+
+        {confirmSectionDelete ? (
+          <Alert variant="warning" title="Delete this section?" className="mb-4">
+            <div className="space-y-3">
+              <p>Every lesson in this section will also be removed.</p>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="danger"
+                  size="sm"
+                  isLoading={deleteSectionMutation.isPending}
+                  onClick={() => deleteSectionMutation.mutate()}
+                >
+                  Delete section
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setConfirmSectionDelete(false)}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </div>
+          </Alert>
+        ) : null}
+
+        {showAddLesson && canCreate ? (
           <div className="mb-4">
             <AddLessonForm
               courseId={courseId}
               sectionId={section.id}
               nextOrder={nextOrder}
-              onCreated={() => setShowAddLesson(false)}
+              onSaved={() => setShowAddLesson(false)}
+              onCancel={() => setShowAddLesson(false)}
             />
           </div>
         ) : null}
@@ -129,6 +262,21 @@ export function SectionCard({ section, courseId, canEdit }: SectionCardProps) {
                     </Button>
                   ) : null}
 
+                  {canEdit ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() =>
+                        setEditingLessonId((current) =>
+                          current === lesson.id ? null : lesson.id,
+                        )
+                      }
+                      leftIcon={<PencilSimple className="size-4" />}
+                    >
+                      {editingLessonId === lesson.id ? 'Close' : 'Edit'}
+                    </Button>
+                  ) : null}
+
                   {canEdit && lesson.type === LessonTypes.Video ? (
                     <Button
                       variant="ghost"
@@ -143,7 +291,59 @@ export function SectionCard({ section, courseId, canEdit }: SectionCardProps) {
                       Video
                     </Button>
                   ) : null}
+
+                  {canEdit ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:bg-destructive-soft"
+                      onClick={() =>
+                        setConfirmLessonDeleteId((current) =>
+                          current === lesson.id ? null : lesson.id,
+                        )
+                      }
+                      leftIcon={<Trash className="size-4" />}
+                    >
+                      Delete
+                    </Button>
+                  ) : null}
                 </div>
+
+                {confirmLessonDeleteId === lesson.id ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-destructive/25 bg-destructive-soft px-3 py-2">
+                    <p className="min-w-0 flex-1 text-xs font-semibold text-destructive-soft-foreground">
+                      Delete “{lesson.title}”?
+                    </p>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      isLoading={deleteLessonMutation.isPending}
+                      onClick={() => deleteLessonMutation.mutate(lesson.id)}
+                    >
+                      Delete lesson
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setConfirmLessonDeleteId(null)}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                ) : null}
+
+                {editingLessonId === lesson.id ? (
+                  <div className="mt-3">
+                    <AddLessonForm
+                      courseId={courseId}
+                      sectionId={section.id}
+                      nextOrder={nextOrder}
+                      lesson={lesson}
+                      onSaved={() => setEditingLessonId(null)}
+                      onCancel={() => setEditingLessonId(null)}
+                    />
+                  </div>
+                ) : null}
 
                 {previewLessonId === lesson.id && lesson.contentUrl ? (
                   <video

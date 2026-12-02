@@ -7,7 +7,6 @@ import {
   Plus,
   X,
 } from '@phosphor-icons/react'
-import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
 import { buttonStyles } from '@/components/ui/Button'
 import { Card, CardContent } from '@/components/ui/Card'
@@ -48,7 +47,7 @@ export function InstructorCoursesPage() {
       <PageHeader
         eyebrow="Instructor"
         title="My courses"
-        description="Open a course workspace to add sections, lessons, and media."
+        description="Open a course workspace to edit details, manage sections and lessons, and upload media."
         actions={
           <Link
             to="/instructor/courses/new"
@@ -59,12 +58,6 @@ export function InstructorCoursesPage() {
           </Link>
         }
       />
-
-      <Alert variant="warning" title="Editing is limited by the API">
-        The backend exposes course creation, section creation, lesson creation,
-        and video upload only. There are no update or delete endpoints for
-        courses, sections, or lessons yet.
-      </Alert>
 
       <div className="max-w-md">
         <Input

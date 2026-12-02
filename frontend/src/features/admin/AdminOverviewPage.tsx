@@ -226,12 +226,11 @@ export function AdminOverviewPage() {
         </div>
       )}
 
-      <Alert variant="warning" title="Admin capabilities are limited by the API">
-        The backend exposes category creation, category listing, user listing,
-        user count, and a single role endpoint that replaces an account&apos;s
-        roles with Instructor. There are no user update, user deactivation,
-        course update, course delete, or category update/delete endpoints.
-        Course ownership checks also limit edits to the owner.
+      <Alert variant="info" title="What administrators can manage">
+        Administrators can create courses and categories, and edit or delete
+        any course or existing curriculum. New sections and lessons can only be
+        added by the course owner. A category that still contains courses
+        cannot be deleted.
       </Alert>
     </div>
   )

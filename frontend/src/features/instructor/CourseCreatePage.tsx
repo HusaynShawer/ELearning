@@ -232,7 +232,7 @@ export function CourseCreatePage({ audience }: CourseCreatePageProps) {
 
             <Select
               label="Status"
-              hint="There is no update endpoint, so choose carefully."
+              hint="You can change this later from the course workspace."
               error={errors.status?.message}
               {...register('status', {
                 setValueAs: (value) => Number(value),
@@ -306,7 +306,7 @@ export function CourseCreatePage({ audience }: CourseCreatePageProps) {
           </Button>
           <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
             <Info className="size-4" aria-hidden="true" />
-            Course updates and deletes are not supported by the backend yet.
+            You can edit course details and status from the workspace later.
           </span>
         </div>
       </form>

@@ -16,4 +16,17 @@ export const coursesApi = {
       body,
     })
   },
+
+  update(courseId: string, body: CourseRequest) {
+    return apiRequest<Course>(`/Course/${encodeURIComponent(courseId)}`, {
+      method: 'PUT',
+      body,
+    })
+  },
+
+  remove(courseId: string) {
+    return apiRequest<void>(`/Course/${encodeURIComponent(courseId)}`, {
+      method: 'DELETE',
+    })
+  },
 }

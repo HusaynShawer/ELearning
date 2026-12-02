@@ -138,14 +138,14 @@ Admin > Instructor > Student.
 | `/instructor` | Instructor, Admin | Teaching overview |
 | `/instructor/courses` | Instructor, Admin | Owned courses |
 | `/instructor/courses/new` | Instructor, Admin | Create course |
-| `/instructor/courses/:courseId` | Instructor, Admin | Curriculum workspace |
+| `/instructor/courses/:courseId` | Instructor, Admin | Course workspace with edit and delete |
 | `/instructor/students` | Instructor, Admin | Enrollment list and status updates |
 | `/instructor/analytics` | Instructor, Admin | Enrollment and curriculum metrics |
 | `/admin` | Admin | Platform overview |
 | `/admin/users` | Admin | User names, count, and instructor role assignment |
-| `/admin/courses` | Admin | All courses |
+| `/admin/courses` | Admin | All courses with workspace access |
 | `/admin/courses/new` | Admin | Create course |
-| `/admin/categories` | Admin | Create and list categories |
+| `/admin/categories` | Admin | Create, edit, and delete categories |
 
 ## API coverage
 
@@ -163,11 +163,19 @@ tokens, and clears the session if refresh fails.
 
 - `GET /api/Course` and `GET /api/Course/{courseId}`
 - `POST /api/Course` (Instructor/Admin, owner assigned from the JWT)
+- `PUT /api/Course/{courseId}` and `DELETE /api/Course/{courseId}`
+  (owner or Admin)
 - `GET /api/Learning/{courseId}` (only when the enrollment is `Completed`)
-- `GET /api/Section?courseId=` and `POST /api/Section`
-- `GET /api/Lesson?sectionId=` and `POST /api/Lesson`
+- `GET /api/Section?courseId=`, `POST /api/Section`,
+  `PUT /api/Section/{id}`, and `DELETE /api/Section/{id}` (owner or Admin;
+  creation is owner-only)
+- `GET /api/Lesson?sectionId=`, `POST /api/Lesson`,
+  `PUT /api/Lesson/{id}`, and `DELETE /api/Lesson/{id}` (owner or Admin;
+  creation is owner-only)
 - `POST /api/Lesson/{id}/video` (multipart field `video`)
-- `GET /api/CategoryEndpoint` and `POST /api/CategoryEndpoint` (Admin only)
+- `GET /api/CategoryEndpoint`, `POST /api/CategoryEndpoint`,
+  `PUT /api/CategoryEndpoint/{id}`, and `DELETE /api/CategoryEndpoint/{id}`
+  (Admin only)
 
 ### Enrollment
 
@@ -196,25 +204,25 @@ These are limitations of the current API, not missing frontend work:
 - No “my enrollments” endpoint. Enrollment is sent to the API, but the
   frontend keeps a local copy so the student area remains usable.
 - No student identity in instructor enrollment responses (no names or emails).
-- No update/delete/reorder endpoints for courses, sections, or lessons.
-- No category update/delete/detail endpoints.
+- No reorder endpoint for courses, sections, or lessons; edit the `order`
+  field on each record instead.
+- No category detail endpoint.
 - No user creation, profile update, password reset, deactivation, or deletion
   endpoints. Role assignment is limited to one endpoint that replaces the
   account's roles with Instructor; there is no way to assign Admin.
-- No static file or video streaming endpoint. Uploaded videos are stored by the
-  API server but cannot be played back through the frontend.
-- Course responses omit status and currency. Draft and archived courses can
-  appear in the catalog, and prices are formatted as EGP.
+- Course responses now include `slug` and `status`, but not `currency`; prices
+  are formatted as EGP.
 - Categories are admin-only, so instructors must paste a category UUID when
-  creating a course.
+  creating or editing a course.
 - `GET /api/Enrollment` is broken (swapped arguments and always returns 200), so
   it is intentionally not used.
 - `GET /api/Instructor` returns 404 for the entire list if any one of the
   instructor’s courses has no enrollments.
 - `POST /api/Enrollment` does not check for an existing enrollment, so duplicate
   enrollments are possible if the same student enrolls from another browser.
-- Section and lesson list endpoints omit content URLs; only the Learning
-  endpoint returns them.
+- Section and lesson list endpoints hide content URLs from students; owners and
+  administrators receive them. Only the Learning endpoint returns them for
+  enrolled students.
 
 ## Project structure
 

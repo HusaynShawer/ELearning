@@ -1,5 +1,5 @@
 import { apiRequest } from '@/api/client'
-import type { CreateSectionRequest, Section } from '@/types/api'
+import type { CreateSectionRequest, Section, UpdateSectionRequest } from '@/types/api'
 
 export const sectionsApi = {
   list(courseId: string) {
@@ -9,9 +9,22 @@ export const sectionsApi = {
   },
 
   create(body: CreateSectionRequest) {
-    return apiRequest<void>('/Section', {
+    return apiRequest<Section>('/Section', {
       method: 'POST',
       body,
+    })
+  },
+
+  update(sectionId: string, body: UpdateSectionRequest) {
+    return apiRequest<Section>(`/Section/${encodeURIComponent(sectionId)}`, {
+      method: 'PUT',
+      body,
+    })
+  },
+
+  remove(sectionId: string) {
+    return apiRequest<void>(`/Section/${encodeURIComponent(sectionId)}`, {
+      method: 'DELETE',
     })
   },
 }

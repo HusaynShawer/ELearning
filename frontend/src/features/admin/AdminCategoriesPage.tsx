@@ -3,7 +3,15 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
-import { MagnifyingGlass, Plus, Tag, X } from '@phosphor-icons/react'
+import {
+  Check,
+  MagnifyingGlass,
+  PencilSimple,
+  Plus,
+  Tag,
+  Trash,
+  X,
+} from '@phosphor-icons/react'
 import { categoriesApi } from '@/api/endpoints/categories'
 import { queryKeys } from '@/api/queryKeys'
 import { Alert } from '@/components/ui/Alert'
@@ -26,6 +34,7 @@ import { useDebounce } from '@/hooks/useDebounce'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { getErrorMessage } from '@/lib/errors'
 import { slugify } from '@/lib/format'
+import type { Category } from '@/types/api'
 
 const categorySchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters.'),
@@ -49,6 +58,8 @@ export function AdminCategoriesPage() {
   const [search, setSearch] = useState('')
   const [slugEdited, setSlugEdited] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null)
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
   const debouncedSearch = useDebounce(search, 250)
 
   const {
@@ -71,16 +82,50 @@ export function AdminCategoriesPage() {
     }
   }, [name, slugEdited, setValue])
 
+  useEffect(() => {
+    if (editingCategory) {
+      reset({ name: editingCategory.name, slug: editingCategory.slug })
+    }
+  }, [editingCategory, reset])
+
   const mutation = useMutation({
-    mutationFn: (values: CategoryFormValues) => categoriesApi.create(values),
+    mutationFn: (values: CategoryFormValues) =>
+      editingCategory
+        ? categoriesApi.update(editingCategory.id, values)
+        : categoriesApi.create(values),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: queryKeys.categories })
-      toast({ variant: 'success', title: 'Category created' })
+      toast({
+        variant: 'success',
+        title: editingCategory ? 'Category updated' : 'Category created',
+      })
       reset({ name: '', slug: '' })
+      setEditingCategory(null)
       setSlugEdited(false)
       setSubmitError(null)
     },
     onError: (error) => setSubmitError(getErrorMessage(error)),
+  })
+
+  const deleteMutation = useMutation({
+    mutationFn: (categoryId: string) => categoriesApi.remove(categoryId),
+    onSuccess: (_data, categoryId) => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.categories })
+      toast({ variant: 'success', title: 'Category deleted' })
+      setConfirmDeleteId(null)
+
+      if (editingCategory?.id === categoryId) {
+        setEditingCategory(null)
+        setSlugEdited(false)
+        reset({ name: '', slug: '' })
+      }
+    },
+    onError: (error) =>
+      toast({
+        variant: 'error',
+        title: 'Could not delete the category',
+        description: getErrorMessage(error),
+      }),
   })
 
   const categories = categoriesQuery.data ?? []
@@ -93,12 +138,26 @@ export function AdminCategoriesPage() {
     )
   }, [categories, debouncedSearch])
 
+  function startEditing(category: Category) {
+    setEditingCategory(category)
+    setSlugEdited(true)
+    setSubmitError(null)
+    setConfirmDeleteId(null)
+  }
+
+  function cancelEditing() {
+    setEditingCategory(null)
+    setSlugEdited(false)
+    setSubmitError(null)
+    reset({ name: '', slug: '' })
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Admin"
         title="Categories"
-        description="Create and review the catalog taxonomy."
+        description="Create, edit, and remove the catalog taxonomy."
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -109,14 +168,14 @@ export function AdminCategoriesPage() {
         />
         <StatCard
           label="Management"
-          value="Create only"
-          hint="No update or delete endpoints"
+          value="Full CRUD"
+          hint="Create, edit, and delete categories"
         />
       </div>
 
-      <Alert variant="warning" title="Category management is create-only">
-        The API supports creating and listing categories. It does not expose
-        category update, delete, parent assignment, or detail endpoints.
+      <Alert variant="info" title="Category management is available">
+        Categories can now be created, edited, and deleted. A category that
+        still has courses cannot be deleted.
       </Alert>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
@@ -190,24 +249,69 @@ export function AdminCategoriesPage() {
             ) : (
               <ul className="divide-y divide-border rounded-xl border border-border">
                 {filtered.map((category) => (
-                  <li
-                    key={category.id}
-                    className="flex flex-wrap items-center gap-3 px-4 py-3"
-                  >
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
-                      <Tag className="size-4" aria-hidden="true" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-foreground">
-                        {category.name}
+                  <li key={category.id} className="px-4 py-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-primary">
+                        <Tag className="size-4" aria-hidden="true" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-foreground">
+                          {category.name}
+                        </p>
+                        <p className="truncate font-mono text-xs text-muted-foreground">
+                          {category.slug}
+                        </p>
+                      </div>
+                      <p className="font-mono text-xs break-all text-muted-foreground">
+                        {category.id}
                       </p>
-                      <p className="truncate font-mono text-xs text-muted-foreground">
-                        {category.slug}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => startEditing(category)}
+                          leftIcon={<PencilSimple className="size-4" />}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive hover:bg-destructive-soft"
+                          onClick={() =>
+                            setConfirmDeleteId((current) =>
+                              current === category.id ? null : category.id,
+                            )
+                          }
+                          leftIcon={<Trash className="size-4" />}
+                        >
+                          Delete
+                        </Button>
+                      </div>
                     </div>
-                    <p className="font-mono text-xs break-all text-muted-foreground">
-                      {category.id}
-                    </p>
+
+                    {confirmDeleteId === category.id ? (
+                      <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-destructive/25 bg-destructive-soft px-3 py-2">
+                        <p className="min-w-0 flex-1 text-xs font-semibold text-destructive-soft-foreground">
+                          Delete “{category.name}”?
+                        </p>
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          isLoading={deleteMutation.isPending}
+                          onClick={() => deleteMutation.mutate(category.id)}
+                        >
+                          Delete category
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setConfirmDeleteId(null)}
+                        >
+                          Cancel
+                        </Button>
+                      </div>
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -217,11 +321,21 @@ export function AdminCategoriesPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Create category</CardTitle>
+            <CardTitle>
+              {editingCategory ? 'Edit category' : 'Create category'}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             {submitError ? (
-              <Alert variant="error" className="mb-4" title="Could not create">
+              <Alert
+                variant="error"
+                className="mb-4"
+                title={
+                  editingCategory
+                    ? 'Could not update'
+                    : 'Could not create'
+                }
+              >
                 {submitError}
               </Alert>
             ) : null}
@@ -252,10 +366,27 @@ export function AdminCategoriesPage() {
                 type="submit"
                 fullWidth
                 isLoading={isSubmitting || mutation.isPending}
-                leftIcon={<Plus className="size-4" />}
+                leftIcon={
+                  editingCategory ? (
+                    <Check className="size-4" />
+                  ) : (
+                    <Plus className="size-4" />
+                  )
+                }
               >
-                Create category
+                {editingCategory ? 'Save changes' : 'Create category'}
               </Button>
+
+              {editingCategory ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  fullWidth
+                  onClick={cancelEditing}
+                >
+                  Cancel edit
+                </Button>
+              ) : null}
             </form>
           </CardContent>
         </Card>

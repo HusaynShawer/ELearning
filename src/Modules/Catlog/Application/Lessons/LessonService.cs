@@ -77,8 +77,8 @@ public class LessonService : GenericService<Lesson, LessonDto, LessonDto>
     {
         var course = await GetCourseBySectionIdAsync(dto.SectionId, cancellationToken);
 
-        if (!isAdmin && course.InstructorId != ownerId)
-            throw new ForbiddenException("You do not have permission to add a lesson to this section.");
+        if (course.InstructorId != ownerId)
+            throw new ForbiddenException("Only the course owner can add a lesson to this section.");
     }
 
     protected override async Task<bool> CanManageAsync(

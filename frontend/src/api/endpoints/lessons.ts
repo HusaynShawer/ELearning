@@ -2,6 +2,7 @@ import { apiRequest } from '@/api/client'
 import type {
   CreateLessonRequest,
   Lesson,
+  UpdateLessonRequest,
   UploadVideoResponse,
 } from '@/types/api'
 
@@ -16,6 +17,19 @@ export const lessonsApi = {
     return apiRequest<Lesson>('/Lesson', {
       method: 'POST',
       body,
+    })
+  },
+
+  update(lessonId: string, body: UpdateLessonRequest) {
+    return apiRequest<Lesson>(`/Lesson/${encodeURIComponent(lessonId)}`, {
+      method: 'PUT',
+      body,
+    })
+  },
+
+  remove(lessonId: string) {
+    return apiRequest<void>(`/Lesson/${encodeURIComponent(lessonId)}`, {
+      method: 'DELETE',
     })
   },
 

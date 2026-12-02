@@ -100,10 +100,13 @@ export interface Category {
   slug: string
 }
 
-export interface CreateCategoryRequest {
+export interface CategoryRequest {
   name: string
   slug: string
 }
+
+export type CreateCategoryRequest = CategoryRequest
+export type UpdateCategoryRequest = CategoryRequest
 
 export interface CourseLessonSummary {
   title: string
@@ -123,10 +126,12 @@ export interface CourseSectionSummary {
 export interface Course {
   courseId: string
   title: string
+  slug: string
   description: string
   thumbnailUrl: string | null
   price: number
   level: CourseLevel
+  status: CourseStatus
   instructorId: string
   categoryId: string
   sections: CourseSectionSummary[]
@@ -184,6 +189,9 @@ export interface CreateSectionRequest {
   lessons: CourseLessonRequest[]
 }
 
+export type SectionRequest = CreateSectionRequest
+export type UpdateSectionRequest = CreateSectionRequest
+
 export interface Lesson {
   id: string
   sectionId: string
@@ -204,6 +212,9 @@ export interface CreateLessonRequest {
   order: number
   isFreePreview: boolean
 }
+
+export type LessonRequest = CreateLessonRequest
+export type UpdateLessonRequest = CreateLessonRequest
 
 export interface EnrollmentSummary {
   id: string

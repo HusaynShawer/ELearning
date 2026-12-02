@@ -1,14 +1,20 @@
-import { Link, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeft,
   ChalkboardTeacher,
   Exam,
   Info,
+  PencilSimple,
+  Trash,
   WarningCircle,
 } from '@phosphor-icons/react'
+import { coursesApi } from '@/api/endpoints/courses'
+import { queryKeys } from '@/api/queryKeys'
 import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
-import { buttonStyles } from '@/components/ui/Button'
+import { Button, buttonStyles } from '@/components/ui/Button'
 import {
   Card,
   CardContent,
@@ -22,13 +28,15 @@ import { PageHeader } from '@/components/layout/PageHeader'
 import { CourseThumbnail } from '@/features/catalog/components/CourseThumbnail'
 import { useCourse } from '@/features/catalog/queries'
 import { AddSectionForm } from '@/features/instructor/components/AddSectionForm'
+import { EditCourseForm } from '@/features/instructor/components/EditCourseForm'
 import { SectionCard } from '@/features/instructor/components/SectionCard'
 import { useSections } from '@/features/instructor/queries'
 import { useAuth } from '@/contexts/AuthContext'
+import { useToast } from '@/contexts/ToastContext'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
-import { isApiError } from '@/lib/errors'
+import { getErrorMessage, isApiError } from '@/lib/errors'
 import { formatPrice, pluralize } from '@/lib/format'
-import { courseLevelLabels } from '@/types/api'
+import { courseLevelLabels, courseStatusLabels } from '@/types/api'
 import { Roles } from '@/types/auth'
 
 export function InstructorCourseWorkspacePage() {
@@ -36,6 +44,29 @@ export function InstructorCourseWorkspacePage() {
   const courseQuery = useCourse(courseId)
   const sectionsQuery = useSections(courseId)
   const { user } = useAuth()
+  const { toast } = useToast()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [editingCourse, setEditingCourse] = useState(false)
+  const [confirmCourseDelete, setConfirmCourseDelete] = useState(false)
+
+  const isAdmin = user?.roles.includes(Roles.Admin) ?? false
+
+  const deleteCourseMutation = useMutation({
+    mutationFn: () => coursesApi.remove(courseId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: queryKeys.courses })
+      queryClient.removeQueries({ queryKey: queryKeys.course(courseId) })
+      toast({ variant: 'success', title: 'Course deleted' })
+      navigate(isAdmin ? '/admin/courses' : '/instructor/courses')
+    },
+    onError: (error) =>
+      toast({
+        variant: 'error',
+        title: 'Could not delete the course',
+        description: getErrorMessage(error),
+      }),
+  })
 
   useDocumentTitle(
     courseQuery.data ? `Workspace: ${courseQuery.data.title}` : 'Course workspace',
@@ -86,7 +117,6 @@ export function InstructorCourseWorkspacePage() {
   const course = courseQuery.data
   if (!course || !user) return null
 
-  const isAdmin = user.roles.includes(Roles.Admin)
   const isOwner = course.instructorId === user.id
 
   if (!isOwner && !isAdmin) {
@@ -110,7 +140,8 @@ export function InstructorCourseWorkspacePage() {
     )
   }
 
-  const canEdit = isOwner
+  const canEdit = isOwner || isAdmin
+  const canCreate = isOwner
   const sections = sectionsQuery.data ?? []
   const nextOrder =
     sections.reduce((max, section) => Math.max(max, section.order), 0) + 1
@@ -132,9 +163,19 @@ export function InstructorCourseWorkspacePage() {
       <PageHeader
         eyebrow="Course workspace"
         title={course.title}
-        description="Add sections and lessons, then upload video media to individual lessons."
+        description="Edit course details, manage sections and lessons, and upload video media."
         actions={
           <>
+            {canEdit ? (
+              <Button
+                variant={editingCourse ? 'secondary' : 'outline'}
+                size="sm"
+                onClick={() => setEditingCourse((value) => !value)}
+                leftIcon={<PencilSimple className="size-4" />}
+              >
+                {editingCourse ? 'Close editor' : 'Edit details'}
+              </Button>
+            ) : null}
             <Link
               to={`/learn/${course.courseId}`}
               className={buttonStyles({ size: 'sm' })}
@@ -147,15 +188,60 @@ export function InstructorCourseWorkspacePage() {
             >
               Public page
             </Link>
+            {canEdit ? (
+              <Button
+                variant={confirmCourseDelete ? 'secondary' : 'danger'}
+                size="sm"
+                onClick={() => setConfirmCourseDelete((value) => !value)}
+                leftIcon={<Trash className="size-4" />}
+              >
+                Delete
+              </Button>
+            ) : null}
           </>
         }
       />
 
-      {!canEdit ? (
-        <Alert variant="warning" title="Read-only administrator view">
-          The API allows administrators to read any course, but section and
-          lesson writes check course ownership. Editing controls are hidden for
-          courses you do not own.
+      {editingCourse ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Edit course details</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <EditCourseForm
+              course={course}
+              onSaved={() => setEditingCourse(false)}
+              onCancel={() => setEditingCourse(false)}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      {confirmCourseDelete ? (
+        <Alert variant="error" title="Delete this course?">
+          <div className="space-y-3">
+            <p>
+              This removes the course, every section, and every lesson in it.
+              The action cannot be undone.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="danger"
+                size="sm"
+                isLoading={deleteCourseMutation.isPending}
+                onClick={() => deleteCourseMutation.mutate()}
+              >
+                Delete course
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirmCourseDelete(false)}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
         </Alert>
       ) : null}
 
@@ -172,6 +258,9 @@ export function InstructorCourseWorkspacePage() {
               <Badge variant="primary">
                 {courseLevelLabels[course.level] ?? 'Course'}
               </Badge>
+              <Badge variant="neutral">
+                {courseStatusLabels[course.status] ?? 'Draft'}
+              </Badge>
               <Badge variant="neutral">{formatPrice(course.price)}</Badge>
               <Badge variant="neutral">
                 {pluralize(sections.length, 'section')}
@@ -185,7 +274,13 @@ export function InstructorCourseWorkspacePage() {
               {course.description}
             </p>
 
-            <dl className="mt-4 grid gap-2 text-xs sm:grid-cols-2">
+            <dl className="mt-4 grid gap-2 text-xs sm:grid-cols-3">
+              <div>
+                <dt className="font-semibold text-muted-foreground">Slug</dt>
+                <dd className="mt-0.5 font-mono break-all text-foreground">
+                  {course.slug}
+                </dd>
+              </div>
               <div>
                 <dt className="font-semibold text-muted-foreground">
                   Course ID
@@ -207,10 +302,10 @@ export function InstructorCourseWorkspacePage() {
         </div>
       </Card>
 
-      <Alert variant="info" title="What this workspace can do">
-        The API supports creating sections, creating lessons, and uploading
-        videos. The lesson list endpoint does not return content URLs, and the
-        course list endpoint does not return status or currency.
+      <Alert variant="info" title="Editing is now supported">
+        Only the course owner can add new sections and lessons. Owners and
+        administrators can edit or delete existing curriculum; deleting a
+        course or section also removes the records beneath it.
       </Alert>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
@@ -252,6 +347,7 @@ export function InstructorCourseWorkspacePage() {
                       section={section}
                       courseId={course.courseId}
                       canEdit={canEdit}
+                      canCreate={canCreate}
                     />
                   ))}
                 </div>
@@ -259,7 +355,7 @@ export function InstructorCourseWorkspacePage() {
             </CardContent>
           </Card>
 
-          {canEdit ? (
+          {canCreate ? (
             <Card>
               <CardHeader>
                 <CardTitle>Add a section</CardTitle>
@@ -277,15 +373,15 @@ export function InstructorCourseWorkspacePage() {
         <aside className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Backend gaps</CardTitle>
+              <CardTitle>Editing notes</CardTitle>
             </CardHeader>
             <CardContent>
               <ul className="space-y-2.5">
                 {[
-                  'No update or delete endpoints for courses, sections, or lessons.',
-                  'No reorder endpoint; order is set when records are created.',
+                  'Course, section, and lesson updates save in place.',
+                  'Deleting a course or section removes the records beneath it.',
+                  'No reorder endpoint; update the order field on each record.',
                   'No quiz, question, attempt, or result endpoints.',
-                  'Lesson list responses omit content URLs.',
                 ].map((item) => (
                   <li
                     key={item}

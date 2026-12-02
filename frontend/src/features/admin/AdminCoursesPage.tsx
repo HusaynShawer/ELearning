@@ -87,7 +87,7 @@ export function AdminCoursesPage() {
       <PageHeader
         eyebrow="Admin"
         title="Courses"
-        description="Every course on the platform. Creation is supported; editing and deletion are not."
+        description="Every course on the platform. Open a workspace to edit or delete any course."
         actions={
           <Link
             to="/admin/courses/new"
@@ -99,10 +99,10 @@ export function AdminCoursesPage() {
         }
       />
 
-      <Alert variant="warning" title="Course administration is limited">
-        The API has no course update or delete endpoint, no publish/unpublish
-        action, and no course status field in responses. Administrators can
-        create courses and inspect existing ones.
+      <Alert variant="info" title="Administrators can manage every course">
+        Course details and existing curriculum can be updated or deleted from
+        the course workspace. Only the course owner can add new sections and
+        lessons.
       </Alert>
 
       <Card>
@@ -288,7 +288,7 @@ export function AdminCoursesPage() {
                                 size: 'sm',
                               })}
                             >
-                              Workspace
+                              Manage
                             </Link>
                           </div>
                         </td>
