@@ -48,4 +48,31 @@ public class InstructorController : ControllerBase
 
         return Ok();
     }
+
+    [HttpGet("Students")]
+    public async Task<ActionResult<IEnumerable<InstructorStudentDto>>> GetInstrucorEnrolledStudents()
+    {
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if(!Guid.TryParse(userId,out var gId))
+            return Unauthorized();
+
+        var students = await _instructorService.GetStudentIdsByInstructorIdAsync(gId);
+        return Ok(students);
+    }
+    [HttpGet("Course/student")]
+    public async Task<ActionResult<IEnumerable<InstructorStudentDto>>> GetCourseStudentsInfo(Guid courseId)
+    {
+
+        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if(!Guid.TryParse(userId,out var gId))
+            return Unauthorized();
+
+        var role = User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Instructor);
+        if (!role)
+            return Forbid(); 
+      
+        var students = await _instructorService.GetStudentIdsByInstructorIdAsync(gId);
+        return Ok(students);
+    }
 }

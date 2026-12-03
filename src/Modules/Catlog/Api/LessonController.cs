@@ -122,7 +122,7 @@ public class LessonController : ControllerBase
         var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
 
         return Guid.TryParse(userId, out var parsedId)
-            ? (parsedId, User.IsInRole(Roles.Admin))
+            ? (parsedId, User.IsInRole(Roles.Admin) || User.IsInRole(Roles.Instructor))
             : (null, false);
     }
 }

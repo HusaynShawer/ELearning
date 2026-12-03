@@ -34,4 +34,17 @@ public class EnrollmentRepository : GenericRepository<EnrollmentEntity>
             .Where(e => e.CourseId == courseId)
             .ToListAsync();
     }
+    public async Task<IEnumerable<EnrollmentEntity>> GetByCourseIdsAsync(IEnumerable<Guid> courseIds)
+        {
+            var idList = courseIds?.Distinct().ToList();
+            if (idList is null || idList.Count == 0)
+            {
+                return Enumerable.Empty<EnrollmentEntity>();
+            }
+
+            return await DbSet
+                .AsNoTracking()
+                .Where(e => idList.Contains(e.CourseId))
+                .ToListAsync();
+        }
 }

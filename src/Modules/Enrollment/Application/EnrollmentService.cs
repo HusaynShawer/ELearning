@@ -2,6 +2,7 @@ using ELearning.Catalog.Application;
 using ELearning.Enrollment.Domain;
 using EnrollmentEntity = ELearning.Enrollment.Domain.Enrollment;
 using ELearning.Enrollment.Infrastructure;
+using ELearning.SharedKernel.Application.Exceptions;
 
 namespace ELearning.Enrollment.Application;
 
@@ -23,6 +24,11 @@ public class EnrollmentService
     public async Task AddAsync(EnrollmentDto enrollmentDto, Guid studentId)
     {
         var lessons = await _lessonService.GetByCourseIdAsync(enrollmentDto.CourseId);
+        var isEnrolled = await _enrollmentRepository.GetByIdAsync(studentId);
+        if (isEnrolled is not null)
+        {
+            throw new ConflictException("you are already enrolled in this course");
+        }
         var enrollment = new EnrollmentEntity
         {
             StudentId = studentId,

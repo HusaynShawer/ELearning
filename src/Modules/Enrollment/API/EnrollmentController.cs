@@ -2,7 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using ELearning.Enrollment.Application;
 using System.Security.Claims;
-using Microsoft.VisualBasic;
+
 [ApiController]
 [Route("api/[controller]")]
 [Authorize]
@@ -30,12 +30,12 @@ public class EnrollmentController :ControllerBase
     
     [Authorize]
     [HttpGet("")]
-    public async Task<ActionResult> IsEnrolled(EnrollmentDto enrollmentDto)
+    public async Task<ActionResult> IsEnrolled(EnrollmentDto enrollmentDto,Guid studentId)
     {
-        var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!Guid.TryParse(userId, out var studentId))
-            return Unauthorized(); 
-        await _enrollmentService.IsEnrolledAsync(enrollmentDto.CourseId, studentId);
-        return Ok();
+        // var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        // if (!Guid.TryParse(userId, out var studentId))
+        //     return Unauthorized(); 
+        var isEnrolled = await _enrollmentService.IsEnrolledAsync(enrollmentDto.CourseId, studentId);
+        return Ok(isEnrolled);
     }
 }
