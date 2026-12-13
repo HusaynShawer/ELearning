@@ -1,19 +1,24 @@
 using ELearning.Catalog.Application.Dtos;
 using ELearning.Catalog.Domain;
 using ELearning.Catalog.Infrastructure;
+using ELearning.Identity.Domain;
 using ELearning.SharedKernel.Application;
 using ELearning.SharedKernel.Application.Exceptions;
+using Microsoft.AspNetCore.Identity;
 
 namespace ELearning.Catalog.Application;
 
 public class CourseService : GenericService<Course, CourseRequestDto, CourseResponseDto>
 {
     private readonly CourseRepository _courseRepo;
-
-    public CourseService(CourseRepository courseRepository, UnitOfWork uow)
+    private readonly UserManager<ApplicationUser> _userManager;
+    public CourseService(CourseRepository courseRepository, UnitOfWork uow,
+                        UserManager<ApplicationUser> userManager)
         : base(courseRepository, uow.SaveAsync)
     {
         _courseRepo = courseRepository;
+        _userManager = userManager;
+        
     }
 
     protected override string EntityName => "Course";
@@ -63,8 +68,12 @@ public class CourseService : GenericService<Course, CourseRequestDto, CourseResp
         entity.CategoryId = dto.CategoryId;
     }
 
-    protected override CourseResponseDto ToResponse(Course course)
+    protected override async Task<CourseResponseDto> ToResponse(Course course)
     {
+        var getInstructorName =_userManager.FindByIdAsync(course.InstructorId.ToString());
+        if (getInstructorName is null)
+            throw new ForbiddenException("this course have no instructor"); 
+
         return new CourseResponseDto
         {
             CourseId = course.Id,
@@ -77,6 +86,7 @@ public class CourseService : GenericService<Course, CourseRequestDto, CourseResp
             Status = course.Status,
             CategoryId = course.CategoryId,
             InstructorId = course.InstructorId,
+            InstructorName = getInstructorName.ToString(),
             Sections = course.Sections.Select(s => new SectionWithCourseDto
             {
                 Title = s.Title,

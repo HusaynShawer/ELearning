@@ -36,7 +36,7 @@ public class CategoryService : GenericService<Category, CategoryDto, CategoryRes
         entity.Slug = dto.Slug;
     }
 
-    protected override CategoryResponseDto ToResponse(Category entity)
+    protected override async Task<CategoryResponseDto> ToResponse(Category entity)
     {
         return new CategoryResponseDto
         {

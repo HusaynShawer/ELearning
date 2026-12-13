@@ -49,7 +49,7 @@ public class SectionService : GenericService<Section, SectionDto, SectionDto>
         entity.Order = dto.Order;
     }
 
-    protected override SectionDto ToResponse(Section entity)
+    protected override async Task<SectionDto> ToResponse(Section entity)
     {
         return new SectionDto
         {
@@ -111,6 +111,14 @@ public class SectionService : GenericService<Section, SectionDto, SectionDto>
         CancellationToken cancellationToken = default)
     {
         var sections = await _sectionRepository.GetByCourseIdAsync(courseId, cancellationToken);
-        return sections.Select(ToResponse).ToList();
-    }
+        var results = new List<SectionDto>(sections is IReadOnlyCollection<Section> col ? col.Count : 0);
+
+        foreach (var section in sections)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            results.Add(await ToResponse(section));
+        }
+
+        return results;
+}
 }

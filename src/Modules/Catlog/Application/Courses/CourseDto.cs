@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using ELearning.Catalog.Domain;
 namespace ELearning.Catalog.Application.Dtos;
 
@@ -26,6 +27,7 @@ public class CourseResponseDto
     public CourseLevel Level { get; set; }
     public CourseStatus Status { get; set; }
     public Guid InstructorId { get; set; }
+    public string? InstructorName {get; set;}
     public Guid CategoryId { get; set; }
     public ICollection<SectionWithCourseDto> Sections { get; set; } = new List<SectionWithCourseDto>();
 }

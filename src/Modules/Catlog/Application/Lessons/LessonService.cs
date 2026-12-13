@@ -54,7 +54,7 @@ public class LessonService : GenericService<Lesson, LessonDto, LessonDto>
         entity.IsFreePreview = dto.IsFreePreview;
     }
 
-    protected override LessonDto ToResponse(Lesson lesson)
+    protected override async Task<LessonDto> ToResponse(Lesson lesson)
     {
         return new LessonDto
         {
@@ -111,7 +111,15 @@ public class LessonService : GenericService<Lesson, LessonDto, LessonDto>
         CancellationToken cancellationToken = default)
     {
         var lessons = await _lessonRepository.GetBySectionIdAsync(sectionId, cancellationToken);
-        return lessons.Select(ToResponse).ToList();
+        var results = new List<LessonDto>(lessons is IReadOnlyCollection<Lesson> col ? col.Count : 0);
+
+        foreach (var lesson in lessons)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            results.Add(await ToResponse(lesson));
+        }
+
+        return results;
     }
 
     public async Task<IReadOnlyList<LessonDto>> GetByCourseIdAsync(
@@ -119,12 +127,20 @@ public class LessonService : GenericService<Lesson, LessonDto, LessonDto>
         CancellationToken cancellationToken = default)
     {
         var sections = await _sectionRepository.GetByCourseIdAsync(courseId, cancellationToken);
-
-        return sections
+        var orderedLessons = sections
             .SelectMany(s => s.Lessons)
             .OrderBy(l => l.Order)
-            .Select(ToResponse)
             .ToList();
+
+        var results = new List<LessonDto>(orderedLessons.Count);
+
+        foreach (var lesson in orderedLessons)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            results.Add(await ToResponse(lesson));
+        }
+
+        return results;
     }
 
     public async Task UploadVideoAsync(

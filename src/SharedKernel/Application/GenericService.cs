@@ -24,7 +24,7 @@ public abstract class GenericService<TEntity, TRequestDto, TResponseDto>
 
     protected abstract void ApplyChanges(TEntity entity, TRequestDto request);
 
-    protected abstract TResponseDto ToResponse(TEntity entity);
+    protected abstract Task<TResponseDto> ToResponse(TEntity entity);
 
     protected virtual Task ValidateCreateAsync(
         TRequestDto request,
@@ -85,7 +85,7 @@ public abstract class GenericService<TEntity, TRequestDto, TResponseDto>
         await Repository.AddAsync(entity, cancellationToken);
         await _saveChanges(cancellationToken);
 
-        return ToResponse(entity);
+        return await ToResponse(entity);
     }
 
     public virtual async Task<TResponseDto> GetByIdAsync(
@@ -95,14 +95,20 @@ public abstract class GenericService<TEntity, TRequestDto, TResponseDto>
         var entity = await FindForResponseAsync(id, cancellationToken)
             ?? throw new NotFoundException($"{EntityName} not found.");
 
-        return ToResponse(entity);
+        return await ToResponse(entity);
     }
 
     public virtual async Task<IReadOnlyList<TResponseDto>> GetAllAsync(
         CancellationToken cancellationToken = default)
     {
         var entities = await GetAllForResponseAsync(cancellationToken);
-        return entities.Select(ToResponse).ToList();
+        var results = new List<TResponseDto>();
+        foreach(var entity in entities)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            results.Add(await ToResponse(entity));
+        }
+        return results;
     }
 
     public virtual async Task<TResponseDto> UpdateAsync(
@@ -121,7 +127,7 @@ public abstract class GenericService<TEntity, TRequestDto, TResponseDto>
         await _saveChanges(cancellationToken);
 
         var updated = await FindForResponseAsync(id, cancellationToken) ?? entity;
-        return ToResponse(updated);
+        return await ToResponse(updated);
     }
 
     public virtual async Task DeleteAsync(
