@@ -5,7 +5,6 @@ using ELearning.Enrollment.Infrastructure;
 using ELearning.SharedKernel.Application.Exceptions;
 using Microsoft.AspNetCore.Identity;
 using ELearning.Identity.Domain;
-using Microsoft.EntityFrameworkCore;
 
 namespace ELearning.Enrollment.Application;
 
