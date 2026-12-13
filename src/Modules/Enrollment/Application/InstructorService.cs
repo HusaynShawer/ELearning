@@ -29,6 +29,16 @@ public class InstructorService
         _courseService = courseService;
         _userManager = userManager;
     }
+    public async Task<string> GetStudenName(Guid studentId)
+    {
+        var student = await _userManager.FindByIdAsync(studentId.ToString());
+        return student?.FullName ?? throw new NotFoundException("user not found");
+    }
+    public async Task<string> GetCourseName(Guid courseId)
+    {
+        var course = await _userManager.FindByIdAsync(courseId.ToString());
+        return course?.FullName ?? throw new NotFoundException("course not found");
+    }
 
     public async Task<IEnumerable<EnrollmentResponseDto>> GetBindingEnrollmentsAsync(Guid courseId, Guid instructorId)
     {
@@ -38,12 +48,14 @@ public class InstructorService
             var enrollments = await _instructorRepository.GetBindingEnrollmentsAsync(courseId);
             if (enrollments.Any() || enrollments is not null)
             {
-                return enrollments.Select(e => new EnrollmentResponseDto
+                return await Task.WhenAll(enrollments.Select(async e => new EnrollmentResponseDto
                 {
                     Id = e.Id,
+                    StudentName = await GetStudenName(e.StudentId),
+                    CourseName =await GetCourseName(e.CourseId),
                     CourseId = e.CourseId,
                     Status = e.Status
-                });
+                }));
             }
             throw new NotFoundException("No enrollments found for this course.");
         }

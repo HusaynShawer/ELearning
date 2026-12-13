@@ -18,6 +18,9 @@ public class EnrollmentResponseDto
 {
     public Guid Id {get;set;}
     public Guid CourseId { get; set; }
+    public string? StudentName { get; set; }
+    public string? CourseName { get; set; }
+    
     public EnrollmentStatus Status {get;set;}
 
 
