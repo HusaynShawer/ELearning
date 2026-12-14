@@ -286,7 +286,8 @@ export function InstructorStudentsPage() {
                         Enrollment {enrollment.id}
                       </p>
                       <p className="mt-0.5 text-xs text-muted-foreground">
-                        Student profile is not exposed by the API.
+                        Student names and profiles are not exposed by this
+                        endpoint.
                       </p>
                     </div>
 

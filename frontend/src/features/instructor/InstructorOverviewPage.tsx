@@ -268,10 +268,11 @@ export function InstructorOverviewPage() {
       )}
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <Alert variant="warning" title="What the API does not support yet">
-          Course, section, and lesson editing or deletion are not exposed.
-          Student names, emails, and profiles are not returned with
-          enrollments. Quiz authoring and results endpoints do not exist.
+        <Alert variant="warning" title="Current API limitations">
+          Course, section, and lesson editing and deletion are supported from
+          the course workspace. Enrollment lists still omit student names,
+          emails, and profiles. Quiz authoring and results endpoints do not
+          exist.
         </Alert>
 
         <Card>
