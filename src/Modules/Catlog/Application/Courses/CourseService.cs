@@ -97,7 +97,6 @@ public class CourseService : GenericService<Course, CourseRequestDto, CourseResp
                     Title = l.Title,
                     Order = l.Order,
                     Type = l.Type,
-                    ContentUrl = l.ContentUrl,
                     DurationSeconds = l.DurationSeconds,
                     IsFreePreview = l.IsFreePreview
                 }).ToList()
