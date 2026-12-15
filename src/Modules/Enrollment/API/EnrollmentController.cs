@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using ELearning.Enrollment.Application;
 using System.Security.Claims;
+using ELearning.Catalog.Domain;
 
 [ApiController]
 [Route("api/[controller]")]
@@ -37,5 +38,19 @@ public class EnrollmentController :ControllerBase
         //     return Unauthorized(); 
         var isEnrolled = await _enrollmentService.IsEnrolledAsync(enrollmentDto.CourseId, studentId);
         return Ok(isEnrolled);
+    }
+    [Authorize]
+    [HttpGet("enrollments")]
+    public async Task<ActionResult<EnrollmentResponseDto>> GetAllCoursesEnrolls()
+    {
+        var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if(!Guid.TryParse(user,out var studentId))
+            return Forbid();
+        
+        var courses = await _enrollmentService.GetAllCoursesEnrolled(studentId);
+        if(!courses.Any() || courses is null)
+            return NotFound("no courses enrolled");
+        
+        return Ok(courses);
     }
 }

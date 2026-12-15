@@ -10,14 +10,17 @@ public class EnrollmentService
 {
     private readonly EnrollmentRepository _enrollmentRepository;
     private readonly LessonService _lessonService;
+    private readonly InstructorService _instructorService;
     private readonly EnrollmentUnitOfWork _uow;
 
     public EnrollmentService(EnrollmentRepository enrollmentRepository,
                             LessonService lessonService,
+                            InstructorService instructorService,
                             EnrollmentUnitOfWork uow)
     {
         _enrollmentRepository = enrollmentRepository;
         _lessonService = lessonService;
+        _instructorService = instructorService;
         _uow = uow;
     }
 
@@ -65,5 +68,29 @@ public class EnrollmentService
         }
 
         return coursesIds;
+    }
+    public async Task<IEnumerable<EnrollmentResponseDto>> GetAllCoursesEnrolled(Guid userId)
+    {
+        var enrolls = await _enrollmentRepository.GetAllCoursesEnrolledAsync(userId);
+        if(!enrolls.Any() || enrolls is null)
+        {
+            throw new NotFoundException("no course had enrolled at");
+
+        }
+
+        var enrollmentTasks = enrolls.Select(async e =>
+        {
+            var courseName = await _instructorService.GetCourseName(e.CourseId);
+
+            return new EnrollmentResponseDto
+            {
+                CourseId = e.CourseId,
+                CourseName = courseName,
+                Status = e.Status
+            };
+        });
+
+        EnrollmentResponseDto[] results = await Task.WhenAll(enrollmentTasks);
+        return results.ToList();
     }
 }
