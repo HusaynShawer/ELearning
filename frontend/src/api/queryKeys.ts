@@ -7,5 +7,6 @@ export const queryKeys = {
   users: ['users'] as const,
   userCount: ['users', 'count'] as const,
   instructorEnrollments: ['instructor', 'enrollments'] as const,
+  myEnrollments: ['enrollments', 'me'] as const,
   learning: (courseId: string) => ['learning', courseId] as const,
 }

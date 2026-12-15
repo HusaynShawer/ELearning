@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { coursesApi } from '@/api/endpoints/courses'
+import { enrollmentApi } from '@/api/endpoints/enrollment'
 import { learningApi } from '@/api/endpoints/learning'
 import { queryKeys } from '@/api/queryKeys'
 import { isApiError } from '@/lib/errors'
@@ -31,5 +32,12 @@ export function useLearningCourse(courseId: string) {
     queryKey: queryKeys.learning(courseId),
     queryFn: () => fetchLearningCourse(courseId),
     enabled: Boolean(courseId),
+  })
+}
+
+export function useMyEnrollments() {
+  return useQuery({
+    queryKey: queryKeys.myEnrollments,
+    queryFn: enrollmentApi.list,
   })
 }

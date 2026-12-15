@@ -28,6 +28,7 @@ import {
   flattenCourseLessons,
   getProgressStats,
 } from '@/features/learning/progress'
+import { useMyEnrollments } from '@/features/learning/queries'
 import { useEnroll } from '@/features/learning/useEnroll'
 import { useAuth } from '@/contexts/AuthContext'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
@@ -69,6 +70,7 @@ function LessonRow({ lesson }: { lesson: CourseLessonSummary }) {
 export function CourseDetailPage() {
   const { courseId = '' } = useParams<{ courseId: string }>()
   const courseQuery = useCourse(courseId)
+  const enrollmentsQuery = useMyEnrollments()
   const { user } = useAuth()
   const learningState = useLocalLearningState()
   const enrollMutation = useEnroll(courseId, courseQuery.data?.title)
@@ -142,11 +144,9 @@ export function CourseDetailPage() {
     : false
   const canManage = isAdmin || isOwner
 
-  const isEnrolled = user
-    ? (learningState.enrollments[user.id] ?? []).some(
-        (enrollment) => enrollment.courseId === course.courseId,
-      )
-    : false
+  const isEnrolled = (enrollmentsQuery.data ?? []).some(
+    (enrollment) => enrollment.courseId === course.courseId,
+  )
 
   const progress = user
     ? (learningState.progress[user.id]?.[course.courseId] ?? {})
@@ -321,6 +321,10 @@ export function CourseDetailPage() {
                     Continue learning
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>
+                ) : enrollmentsQuery.isLoading ? (
+                  <Button size="lg" fullWidth isLoading>
+                    Checking enrollment
+                  </Button>
                 ) : (
                   <Button
                     size="lg"
@@ -386,9 +390,8 @@ export function CourseDetailPage() {
                   className="mt-0.5 size-4 shrink-0"
                   aria-hidden="true"
                 />
-                Enrollments are sent to the API, but the backend has no
-                endpoint to read them back, so this browser keeps a local
-                copy. Lesson progress is stored only in this browser.
+                Your enrollment is saved to your account across devices.
+                Lesson progress is stored only in this browser.
               </p>
             </CardContent>
           </Card>

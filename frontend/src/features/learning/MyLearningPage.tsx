@@ -8,7 +8,6 @@ import {
 } from '@phosphor-icons/react'
 import { coursesApi } from '@/api/endpoints/courses'
 import { queryKeys } from '@/api/queryKeys'
-import { Alert } from '@/components/ui/Alert'
 import { Badge } from '@/components/ui/Badge'
 import { buttonStyles } from '@/components/ui/Button'
 import { Card, CardContent } from '@/components/ui/Card'
@@ -19,6 +18,7 @@ import { ErrorState } from '@/components/feedback/ErrorState'
 import { PageHeader } from '@/components/layout/PageHeader'
 import { CourseThumbnail } from '@/features/catalog/components/CourseThumbnail'
 import { getProgressStats } from '@/features/learning/progress'
+import { useMyEnrollments } from '@/features/learning/queries'
 import { useAuth } from '@/contexts/AuthContext'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { formatDate } from '@/lib/format'
@@ -29,15 +29,16 @@ import {
 import {
   courseLevelLabels,
   type Course,
+  type MyEnrollment,
 } from '@/types/api'
 
 function EnrolledCourseCard({
   course,
-  enrolledAt,
+  enrollment,
   progress,
 }: {
   course: Course
-  enrolledAt: string
+  enrollment: MyEnrollment
   progress: Record<string, LocalLessonProgress>
 }) {
   const stats = getProgressStats(course, progress)
@@ -95,10 +96,28 @@ function EnrolledCourseCard({
               Course details
             </Link>
 
-            <span className="text-xs text-muted-foreground">
-              Enrolled {formatDate(enrolledAt)}
-            </span>
+            {enrollment.enrolledAtUtc ? (
+              <span className="text-xs text-muted-foreground">
+                Enrolled {formatDate(enrollment.enrolledAtUtc)}
+              </span>
+            ) : null}
           </div>
+        </div>
+      </div>
+    </Card>
+  )
+}
+
+function EnrolledCourseSkeleton() {
+  return (
+    <Card className="overflow-hidden">
+      <div className="flex flex-col sm:flex-row">
+        <Skeleton className="h-40 w-full rounded-none sm:h-auto sm:w-56" />
+        <div className="flex-1 space-y-3 p-5">
+          <Skeleton className="h-5 w-24 rounded-full" />
+          <Skeleton className="h-6 w-3/4" />
+          <Skeleton className="h-3.5 w-full" />
+          <Skeleton className="h-2 w-2/3 rounded-full" />
         </div>
       </div>
     </Card>
@@ -110,10 +129,8 @@ export function MyLearningPage() {
 
   const { user } = useAuth()
   const learningState = useLocalLearningState()
-
-  const enrollments = user
-    ? (learningState.enrollments[user.id] ?? [])
-    : []
+  const enrollmentsQuery = useMyEnrollments()
+  const enrollments = enrollmentsQuery.data ?? []
 
   const courseQueries = useQueries({
     queries: enrollments.map((enrollment) => ({
@@ -123,16 +140,62 @@ export function MyLearningPage() {
     })),
   })
 
-  const isLoading = courseQueries.some((query) => query.isLoading)
+  const isLoadingCourses = courseQueries.some((query) => query.isLoading)
+
+  const header = (
+    <PageHeader
+      eyebrow="Learning"
+      title="My learning"
+      description="Your enrolled courses, progress, and next lessons."
+      actions={
+        <Link
+          to="/catalog"
+          className={buttonStyles({ variant: 'outline', size: 'sm' })}
+        >
+          <BookOpen className="size-4" aria-hidden="true" />
+          Browse catalog
+        </Link>
+      }
+    />
+  )
+
+  const progressNote = (
+    <p className="flex items-start gap-2 text-xs text-muted-foreground">
+      <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      Lesson progress is still stored in this browser. Completion and
+      certificates require backend endpoints that do not exist yet.
+    </p>
+  )
+
+  if (enrollmentsQuery.isLoading) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <div className="space-y-4" aria-label="Loading your courses">
+          <EnrolledCourseSkeleton />
+          <EnrolledCourseSkeleton />
+        </div>
+      </div>
+    )
+  }
+
+  if (enrollmentsQuery.isError) {
+    return (
+      <div className="space-y-6">
+        {header}
+        <ErrorState
+          title="Could not load your enrollments"
+          error={enrollmentsQuery.error}
+          onRetry={() => void enrollmentsQuery.refetch()}
+        />
+      </div>
+    )
+  }
 
   if (enrollments.length === 0) {
     return (
       <div className="space-y-6">
-        <PageHeader
-          eyebrow="Learning"
-          title="My learning"
-          description="Your enrolled courses, progress, and next lessons."
-        />
+        {header}
 
         <EmptyState
           icon={
@@ -150,53 +213,18 @@ export function MyLearningPage() {
             </Link>
           }
         />
-
-        <Alert variant="info" title="How enrollment is tracked">
-          The backend does not expose a “my enrollments” endpoint yet, so
-          enrollments are stored in this browser. Enrolling on another device
-          will not appear here.
-        </Alert>
       </div>
     )
   }
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Learning"
-        title="My learning"
-        description="Continue where you left off. Progress is stored in this browser."
-        actions={
-          <Link
-            to="/catalog"
-            className={buttonStyles({ variant: 'outline', size: 'sm' })}
-          >
-            <BookOpen className="size-4" aria-hidden="true" />
-            Browse catalog
-          </Link>
-        }
-      />
+      {header}
 
-      <Alert variant="info" title="Local enrollment tracking">
-        The backend has no endpoint to list your enrollments or read lesson
-        progress yet. This page combines the enrollment records saved in this
-        browser with live course data from the API.
-      </Alert>
-
-      {isLoading ? (
+      {isLoadingCourses ? (
         <div className="space-y-4" aria-label="Loading your courses">
           {enrollments.map((enrollment) => (
-            <Card key={enrollment.courseId} className="overflow-hidden">
-              <div className="flex flex-col sm:flex-row">
-                <Skeleton className="h-40 w-full rounded-none sm:h-auto sm:w-56" />
-                <div className="flex-1 space-y-3 p-5">
-                  <Skeleton className="h-5 w-24 rounded-full" />
-                  <Skeleton className="h-6 w-3/4" />
-                  <Skeleton className="h-3.5 w-full" />
-                  <Skeleton className="h-2 w-2/3 rounded-full" />
-                </div>
-              </div>
-            </Card>
+            <EnrolledCourseSkeleton key={enrollment.id} />
           ))}
         </div>
       ) : (
@@ -206,26 +234,12 @@ export function MyLearningPage() {
             const course = query.data
 
             if (query.isLoading) {
-              return (
-                <Card
-                  key={enrollment.courseId}
-                  className="overflow-hidden"
-                >
-                  <div className="flex flex-col sm:flex-row">
-                    <Skeleton className="h-40 w-full rounded-none sm:h-auto sm:w-56" />
-                    <div className="flex-1 space-y-3 p-5">
-                      <Skeleton className="h-5 w-24 rounded-full" />
-                      <Skeleton className="h-6 w-3/4" />
-                      <Skeleton className="h-3.5 w-full" />
-                    </div>
-                  </div>
-                </Card>
-              )
+              return <EnrolledCourseSkeleton key={enrollment.id} />
             }
 
             if (query.isError || !course) {
               return (
-                <Card key={enrollment.courseId}>
+                <Card key={enrollment.id}>
                   <CardContent className="pt-5 sm:pt-6">
                     <ErrorState
                       className="border-0 bg-transparent py-6"
@@ -244,9 +258,9 @@ export function MyLearningPage() {
 
             return (
               <EnrolledCourseCard
-                key={enrollment.courseId}
+                key={enrollment.id}
                 course={course}
-                enrolledAt={enrollment.enrolledAt}
+                enrollment={enrollment}
                 progress={progress}
               />
             )
@@ -254,15 +268,7 @@ export function MyLearningPage() {
         </div>
       )}
 
-      <p className="flex items-start gap-2 text-xs text-muted-foreground">
-        <Info
-          className="mt-0.5 size-4 shrink-0"
-          aria-hidden="true"
-        />
-        Progress tracking, completion, and certificates require backend
-        endpoints that do not exist yet. The lesson player saves completion
-        locally so the experience remains usable.
-      </p>
+      {progressNote}
     </div>
   )
 }

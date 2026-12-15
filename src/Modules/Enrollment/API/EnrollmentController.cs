@@ -41,16 +41,13 @@ public class EnrollmentController :ControllerBase
     }
     [Authorize]
     [HttpGet("enrollments")]
-    public async Task<ActionResult<EnrollmentResponseDto>> GetAllCoursesEnrolls()
+    public async Task<ActionResult<IEnumerable<EnrollmentResponseDto>>> GetAllCoursesEnrolls()
     {
         var user = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if(!Guid.TryParse(user,out var studentId))
+        if (!Guid.TryParse(user, out var studentId))
             return Forbid();
-        
+
         var courses = await _enrollmentService.GetAllCoursesEnrolled(studentId);
-        if(!courses.Any() || courses is null)
-            return NotFound("no courses enrolled");
-        
         return Ok(courses);
     }
 }

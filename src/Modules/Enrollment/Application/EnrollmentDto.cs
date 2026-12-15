@@ -20,6 +20,7 @@ public class EnrollmentResponseDto
     public Guid CourseId { get; set; }
     public string? StudentName { get; set; }
     public string? CourseName { get; set; }
+    public DateTime EnrolledAtUtc { get; set; }
     
     public EnrollmentStatus Status {get;set;}
 

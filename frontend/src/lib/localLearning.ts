@@ -2,22 +2,16 @@ import { useSyncExternalStore } from 'react'
 
 const STORAGE_KEY = 'elevate.learning.v1'
 
-export interface LocalEnrollment {
-  courseId: string
-  enrolledAt: string
-}
-
 export interface LocalLessonProgress {
   completed: boolean
   updatedAt: string
 }
 
 export interface LearningState {
-  enrollments: Record<string, LocalEnrollment[]>
   progress: Record<string, Record<string, Record<string, LocalLessonProgress>>>
 }
 
-const emptyState: LearningState = { enrollments: {}, progress: {} }
+const emptyState: LearningState = { progress: {} }
 const listeners = new Set<() => void>()
 
 function load(): LearningState {
@@ -31,10 +25,6 @@ function load(): LearningState {
 
     const candidate = parsed as Partial<LearningState>
     return {
-      enrollments:
-        candidate.enrollments && typeof candidate.enrollments === 'object'
-          ? candidate.enrollments
-          : {},
       progress:
         candidate.progress && typeof candidate.progress === 'object'
           ? candidate.progress
@@ -83,32 +73,6 @@ export const localLearningStore = {
     return () => {
       listeners.delete(listener)
     }
-  },
-
-  getEnrollments(userId: string): LocalEnrollment[] {
-    return state.enrollments[userId] ?? []
-  },
-
-  isEnrolled(userId: string, courseId: string): boolean {
-    return (state.enrollments[userId] ?? []).some(
-      (enrollment) => enrollment.courseId === courseId,
-    )
-  },
-
-  enroll(userId: string, courseId: string) {
-    if (localLearningStore.isEnrolled(userId, courseId)) return
-
-    const existing = state.enrollments[userId] ?? []
-    update({
-      ...state,
-      enrollments: {
-        ...state.enrollments,
-        [userId]: [
-          ...existing,
-          { courseId, enrolledAt: new Date().toISOString() },
-        ],
-      },
-    })
   },
 
   getCourseProgress(

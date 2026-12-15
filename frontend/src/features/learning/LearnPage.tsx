@@ -24,7 +24,10 @@ import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/feedback/ErrorState'
 import { LessonTypeIcon } from '@/components/learning/LessonTypeIcon'
 import { LessonContent } from '@/features/learning/LessonContent'
-import { useLearningCourse } from '@/features/learning/queries'
+import {
+  useLearningCourse,
+  useMyEnrollments,
+} from '@/features/learning/queries'
 import {
   flattenCourseLessons,
   getProgressStats,
@@ -32,7 +35,6 @@ import {
 } from '@/features/learning/progress'
 import { useEnroll } from '@/features/learning/useEnroll'
 import { useAuth } from '@/contexts/AuthContext'
-import { useToast } from '@/contexts/ToastContext'
 import { useDocumentTitle } from '@/hooks/useDocumentTitle'
 import { cn } from '@/lib/cn'
 import { formatDuration, formatPrice } from '@/lib/format'
@@ -49,8 +51,8 @@ import { Roles } from '@/types/auth'
 export function LearnPage() {
   const { courseId = '' } = useParams<{ courseId: string }>()
   const courseQuery = useLearningCourse(courseId)
+  const enrollmentsQuery = useMyEnrollments()
   const { user } = useAuth()
-  const { toast } = useToast()
   const learningState = useLocalLearningState()
   const enrollMutation = useEnroll(courseId, courseQuery.data?.course.title)
   const [activeKey, setActiveKey] = useState<string | null>(null)
@@ -61,7 +63,7 @@ export function LearnPage() {
       : 'Learning',
   )
 
-  if (courseQuery.isLoading) {
+  if (courseQuery.isLoading || enrollmentsQuery.isLoading) {
     return (
       <div className="space-y-5">
         <Skeleton className="h-4 w-32" />
@@ -84,6 +86,16 @@ export function LearnPage() {
     )
   }
 
+  if (enrollmentsQuery.isError) {
+    return (
+      <ErrorState
+        title="Could not load your enrollments"
+        error={enrollmentsQuery.error}
+        onRetry={() => void enrollmentsQuery.refetch()}
+      />
+    )
+  }
+
   const course = courseQuery.data?.course
   const hasFullContent = courseQuery.data?.hasFullContent ?? false
 
@@ -96,7 +108,7 @@ export function LearnPage() {
     course.instructorId === user.id
   const canManage = isAdmin || isOwner
 
-  const isEnrolled = (learningState.enrollments[user.id] ?? []).some(
+  const isEnrolled = (enrollmentsQuery.data ?? []).some(
     (enrollment) => enrollment.courseId === course.courseId,
   )
 
@@ -153,29 +165,6 @@ export function LearnPage() {
             />
           </CardContent>
         </Card>
-
-        <Alert variant="info" title="Already enrolled on another device?">
-          The backend does not expose an enrollment status endpoint, so this
-          browser cannot detect an existing enrollment. You can continue on
-          this device without creating another backend enrollment.
-          <div className="mt-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                localLearningStore.enroll(user.id, course.courseId)
-                toast({
-                  variant: 'info',
-                  title: 'Learning access enabled',
-                  description:
-                    'This course is now available in this browser.',
-                })
-              }}
-            >
-              Continue on this device
-            </Button>
-          </div>
-        </Alert>
       </div>
     )
   }

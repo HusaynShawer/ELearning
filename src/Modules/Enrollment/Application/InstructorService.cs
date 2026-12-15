@@ -35,8 +35,8 @@ public class InstructorService
     }
     public async Task<string> GetCourseName(Guid courseId)
     {
-        var course = await _userManager.FindByIdAsync(courseId.ToString());
-        return course?.FullName ?? throw new NotFoundException("course not found");
+        var course = await _courseRepository.GetByIdAsync(courseId);
+        return course?.Title ?? throw new NotFoundException("course not found");
     }
 
     public async Task<IEnumerable<EnrollmentResponseDto>> GetBindingEnrollmentsAsync(Guid courseId, Guid instructorId)

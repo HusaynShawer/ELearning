@@ -222,6 +222,14 @@ export interface EnrollmentSummary {
   status: EnrollmentStatus
 }
 
+export interface MyEnrollment {
+  id: string
+  courseId: string
+  courseName: string | null
+  status: EnrollmentStatus
+  enrolledAtUtc: string | null
+}
+
 export interface UploadVideoResponse {
   message: string
 }

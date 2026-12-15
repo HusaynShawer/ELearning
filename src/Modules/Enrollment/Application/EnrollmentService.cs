@@ -72,10 +72,9 @@ public class EnrollmentService
     public async Task<IEnumerable<EnrollmentResponseDto>> GetAllCoursesEnrolled(Guid userId)
     {
         var enrolls = await _enrollmentRepository.GetAllCoursesEnrolledAsync(userId);
-        if(!enrolls.Any() || enrolls is null)
+        if (enrolls is null || !enrolls.Any())
         {
-            throw new NotFoundException("no course had enrolled at");
-
+            return Enumerable.Empty<EnrollmentResponseDto>();
         }
 
         var enrollmentTasks = enrolls.Select(async e =>
@@ -84,8 +83,10 @@ public class EnrollmentService
 
             return new EnrollmentResponseDto
             {
+                Id = e.Id,
                 CourseId = e.CourseId,
                 CourseName = courseName,
+                EnrolledAtUtc = e.EnrolledAtUtc,
                 Status = e.Status
             };
         });
