@@ -3,6 +3,7 @@ using ELearning.Enrollment.Domain;
 using EnrollmentEntity = ELearning.Enrollment.Domain.Enrollment;
 using ELearning.Enrollment.Infrastructure;
 using ELearning.SharedKernel.Application.Exceptions;
+using ELearning.Catalog.Domain;
 
 namespace ELearning.Enrollment.Application;
 
@@ -54,6 +55,12 @@ public class EnrollmentService
     public async Task<bool> IsEnrolledAsync(Guid studentId, Guid courseId)
     {
         return await _enrollmentRepository.IsEnrolledAsync(studentId, courseId);
+    }
+
+    public async Task<bool> IsEnrolledByLessonIdAsync(Guid studentId,Guid lessonId)
+    {
+        var courseId = await _enrollmentRepository.GetByLessonId(lessonId);
+        return await IsEnrolledAsync(studentId,courseId);
     }
 
     public async Task<IEnumerable<Guid>> GetCoursesEnrolledInAsync(Guid studentId)

@@ -1,3 +1,4 @@
+using ELearning.Catalog.Application;
 using ELearning.Enrollment.Application;
 using ELearning.Enrollment.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -17,11 +18,13 @@ public static class EnrollmentModuleExtensions
         //services.AddDataProtection();
         services.AddScoped<EnrollmentService>();
         services.AddScoped<InstructorService>();
+        services.AddScoped<LessonProgressService>();
 
         // Repositories
         services.AddScoped<InstructorRepository>();
         services.AddScoped<EnrollmentRepository>();
         services.AddScoped<EnrollmentUnitOfWork>();
+        services.AddScoped<LessonProgressRepository>();
         return services;
     }
 }

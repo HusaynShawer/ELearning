@@ -2,13 +2,19 @@ using ELearning.Enrollment.Domain;
 using ELearning.SharedKernel.Infrastructure;
 using EnrollmentEntity = ELearning.Enrollment.Domain.Enrollment;
 using Microsoft.EntityFrameworkCore;
+using ELearning.Catalog.Infrastructure;
+using ELearning.Catalog.Domain;
 
 namespace ELearning.Enrollment.Infrastructure;
 
 public class EnrollmentRepository : GenericRepository<EnrollmentEntity>
 {
-    public EnrollmentRepository(EnrollmentDbContext context) : base(context)
+
+    private readonly LessonRepository _lessonRepository;
+    public EnrollmentRepository(LessonRepository lessonRepository
+                                ,EnrollmentDbContext context) : base(context)
     {
+        _lessonRepository = lessonRepository;
     }
 
     public async Task<bool> IsEnrolledAsync(Guid studentId, Guid courseId)
@@ -47,4 +53,9 @@ public class EnrollmentRepository : GenericRepository<EnrollmentEntity>
                 .Where(e => idList.Contains(e.CourseId))
                 .ToListAsync();
         }
+    public async Task<Guid> GetByLessonId(Guid lessonId)
+    {
+        var courseId =  await _lessonRepository.GetCourseIdByLessonId(lessonId);
+        return courseId;
+    }
 }

@@ -20,4 +20,9 @@ public class LessonRepository : GenericRepository<Lesson>
             .OrderBy(l => l.Order)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<Guid> GetCourseIdByLessonId(Guid lessonId)
+    {
+        return await DbSet.AsNoTracking().Where(l =>l.Id == lessonId).Select(l =>l.Section.CourseId).FirstOrDefaultAsync();
+    }
 }
